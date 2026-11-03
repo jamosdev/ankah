@@ -316,6 +316,7 @@ if __name__ == "__main__":
                                 ("tests/deployment/Dockerfile.native", NATIVE)):
             run("docker", "build", "-f", ROOT / dockerfile, "-t", tag, ROOT)
         run("docker", "build", "-f", ROOT / "examples/visitor-availability/Dockerfile.clients",
+            "--build-context", f"ankah_scripts={ROOT / 'scripts'}",
             "-t", BROWSER, ROOT / "examples/visitor-availability")
     gateway_images = ((GATEWAY,) if args.kind == "compose" else
                       (NATIVE,) if args.kind == "native" else (GATEWAY, NATIVE))

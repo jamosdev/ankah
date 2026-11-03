@@ -275,6 +275,30 @@ async def _h3_cancel_queued_responses(base_url, ca_file):
                         bytes(raw["body"]), "HTTP/3")
 
 
+async def _h3_survives_earlier_stream_close(base_url, ca_file):
+    split = urlsplit(base_url)
+    configuration = QuicConfiguration(is_client=True, alpn_protocols=H3_ALPN)
+    configuration.load_verify_locations(ca_file)
+    configuration.server_name = split.hostname
+    async with connect(split.hostname, split.port or 443,
+                       configuration=configuration,
+                       create_protocol=H3Protocol,
+                       wait_connected=True) as protocol:
+        survivor_id, survivor = protocol.start_request(
+            "GET", split.scheme, split.netloc, "/matrix/_delayed_body")
+        await asyncio.wait_for(
+            protocol.responses[survivor_id]["headers_received"].wait(), 10)
+        early = await protocol.request(
+            "GET", split.scheme, split.netloc, "/matrix/quic/early-close")
+        late = await asyncio.wait_for(survivor, 10)
+        output = []
+        for raw in (early, late):
+            headers = _headers(raw["headers"])
+            output.append(Response(int(headers.pop(":status")), headers,
+                                   bytes(raw["body"]), "HTTP/3"))
+        return output
+
+
 class H3Client:
     def __init__(self, base_url, ca_file):
         self.base_url = base_url.rstrip("/")
@@ -299,6 +323,10 @@ class H3Client:
     def cancel_queued_responses(self):
         return asyncio.run(_h3_cancel_queued_responses(self.base_url,
                                                        self.ca_file))
+
+    def survives_earlier_stream_close(self):
+        return asyncio.run(_h3_survives_earlier_stream_close(self.base_url,
+                                                             self.ca_file))
 
 
 def client_for(base_url, protocol, ca_file):

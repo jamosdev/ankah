@@ -139,3 +139,6 @@ Start it with `docker compose up -d`, then reach the management page locally at
 over SSH. Configure HTTP monitors for the gateway-only, application, and real
 static asset URLs described above. Place this deployment on a separate host or
 failure domain from Ankah for useful external failure detection.
+
+See [admission diagnostics and integration recipes](admission.md) for bounded startup
+rate settings, rejection causes, policy isolation and verification commands.

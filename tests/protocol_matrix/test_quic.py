@@ -80,6 +80,16 @@ def test_native_h3_cancellation_releases_shared_response_capacity(client, endpoi
 
 
 @pytest.mark.quic
+def test_native_h3_stream_survives_earlier_stream_close(client, endpoint):
+    if endpoint["profile"] != "native" or endpoint["protocol"] != "h3":
+        pytest.skip("native HTTP/3 stream close isolation test")
+    early, survivor = client.survives_earlier_stream_close()
+    assert early.status == 200
+    assert survivor.status == 200
+    assert survivor.body == b"survivor"
+
+
+@pytest.mark.quic
 def test_native_h3_upload_windows_and_unknown_length_limit(client, endpoint):
     if endpoint["profile"] != "native" or endpoint["protocol"] != "h3":
         pytest.skip("native HTTP/3 upload flow control test")

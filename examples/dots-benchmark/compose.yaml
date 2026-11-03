@@ -50,7 +50,10 @@ services:
   # Go reverse proxy: anubis.test on 172.30.0.10, ankah.test on 172.30.0.11,
   # go-dots data channel on 172.30.1.10:4443 (backend network only).
   edge:
-    build: edge
+    build:
+      context: edge
+      additional_contexts:
+        ankah_scripts: ../../scripts
     # Only used by start.sh to add the secondary frontend address; the
     # process drops every capability before serving. See edge/start.sh.
     cap_add: [NET_ADMIN]

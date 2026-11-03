@@ -93,6 +93,24 @@
         <p id="mascot-status" class="note" role="status" aria-live="polite"></p>
       </div>
     </section>
+    <section class="card" id="admission-panel">
+      <h2><!--#echo var="admission_title" --></h2>
+      <p class="note"><!--#echo var="admission_scope" --></p>
+      <p id="admission-since" class="note"></p>
+      <h3><!--#echo var="admission_limits" --></h3>
+      <div class="table-scroll"><table><thead><tr><th><!--#echo var="admission_setting" --></th><th><!--#echo var="admission_value" --></th><th><!--#echo var="admission_range" --></th></tr></thead><tbody id="admission-limits"></tbody></table></div>
+      <h3><!--#echo var="admission_occupancy" --></h3>
+      <div id="admission-policies"></div>
+      <p class="note"><!--#echo var="admission_fixed" --></p>
+      <div class="table-scroll"><table><thead><tr><th><!--#echo var="admission_reason" --></th><th><!--#echo var="admission_count" --></th><th><!--#echo var="admission_setting" --></th><th><!--#echo var="admission_action" --></th></tr></thead><tbody id="admission-reasons"></tbody></table></div>
+      <h3><!--#echo var="admission_events" --></h3>
+      <label for="admission-reason-filter"><!--#echo var="admission_reason" --></label>
+      <select id="admission-reason-filter"><option value=""><!--#echo var="admission_all" --></option></select>
+      <label for="admission-client-filter"><!--#echo var="admission_client" --></label>
+      <input id="admission-client-filter" type="text" autocomplete="off" spellcheck="false">
+      <p class="note"><!--#echo var="admission_event_columns" --></p>
+      <div class="table-scroll"><table><tbody id="admission-events"></tbody></table></div>
+    </section>
     <section class="now" aria-label="<!--#echo var="now" -->">
       <div class="card">
         <p class="label"><!--#echo var="throughput_now" --></p>
@@ -222,6 +240,30 @@
     </footer>
   </main>
   <div id="language-text" hidden>
+    <span data-name="admission_since"><!--#echo var="admission_since" --></span>
+    <span data-name="admission_rate_action"><!--#echo var="admission_rate_action" --></span>
+    <span data-name="admission_capacity_action"><!--#echo var="admission_capacity_action" --></span>
+    <span data-name="admission_abuse_action"><!--#echo var="admission_abuse_action" --></span>
+    <span data-name="admission_allocation_action"><!--#echo var="admission_allocation_action" --></span>
+    <span data-name="admission_anonymous_client_rate"><!--#echo var="admission_anonymous_client_rate" --></span>
+    <span data-name="admission_anonymous_global_rate"><!--#echo var="admission_anonymous_global_rate" --></span>
+    <span data-name="admission_protected_client_rate"><!--#echo var="admission_protected_client_rate" --></span>
+    <span data-name="admission_protected_global_rate"><!--#echo var="admission_protected_global_rate" --></span>
+    <span data-name="admission_crawler_client_rate"><!--#echo var="admission_crawler_client_rate" --></span>
+    <span data-name="admission_crawler_global_rate"><!--#echo var="admission_crawler_global_rate" --></span>
+    <span data-name="admission_crawler_concurrency"><!--#echo var="admission_crawler_concurrency" --></span>
+    <span data-name="admission_connection_capacity"><!--#echo var="admission_connection_capacity" --></span>
+    <span data-name="admission_pending_header_capacity"><!--#echo var="admission_pending_header_capacity" --></span>
+    <span data-name="admission_anonymous_connection_capacity"><!--#echo var="admission_anonymous_connection_capacity" --></span>
+    <span data-name="admission_upstream_policy_concurrency"><!--#echo var="admission_upstream_policy_concurrency" --></span>
+    <span data-name="admission_shared_queue_capacity"><!--#echo var="admission_shared_queue_capacity" --></span>
+    <span data-name="admission_temporary_abuse_block"><!--#echo var="admission_temporary_abuse_block" --></span>
+    <span data-name="admission_session_per_ip"><!--#echo var="admission_session_per_ip" --></span>
+    <span data-name="admission_session_anonymous_total"><!--#echo var="admission_session_anonymous_total" --></span>
+    <span data-name="admission_session_total"><!--#echo var="admission_session_total" --></span>
+    <span data-name="admission_session_saved_body_memory"><!--#echo var="admission_session_saved_body_memory" --></span>
+    <span data-name="admission_session_allocation"><!--#echo var="admission_session_allocation" --></span>
+
     <span data-name="age_seconds"><!--#echo var="age_seconds" --></span>
     <span data-name="age_minutes"><!--#echo var="age_minutes" --></span>
     <span data-name="age_hours"><!--#echo var="age_hours" --></span>

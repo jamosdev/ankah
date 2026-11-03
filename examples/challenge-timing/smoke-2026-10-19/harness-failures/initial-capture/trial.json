@@ -1,0 +1,44 @@
+{
+  "cpu": 1,
+  "mode": "webcrypto",
+  "trial": 0,
+  "success": false,
+  "port": 40583,
+  "timeout_ms": 310000,
+  "accepted": true,
+  "continuation": true,
+  "errors": [],
+  "responses": [
+    {
+      "status": 428,
+      "path": "/",
+      "headers": {
+        "cache-control": "no-store",
+        "content-language": "en",
+        "content-length": "3479",
+        "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "content-type": "text/html; charset=utf-8",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Language",
+        "x-content-type-options": "nosniff"
+      }
+    }
+  ],
+  "trace": [
+    {
+      "type": "webcrypto-started",
+      "at_ms": 3233135194.380666
+    }
+  ],
+  "browser": "151.0.7922.34",
+  "cgroup_cpu_max": "100000 100000",
+  "challenge_received_wall_ms": 1792336081439,
+  "accepted_proof_ms": 324.4360399246216,
+  "continuation_status": 200,
+  "continuation_ms": 381.9557237625122,
+  "failure": "Error: Fixture did not return a challenge",
+  "timeout": false,
+  "progress": "",
+  "final_url": "https://submit.test:40583/",
+  "simulation": false
+}

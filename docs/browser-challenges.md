@@ -61,3 +61,8 @@ cover fresh cookie jars and pre-existing cookies, including an invalid old pass.
 They require an initial challenge, real browser proof completion and a return
 to the unchanged query-bearing target. The fixture uses only synthetic backends;
 it does not test an OIDC provider or application authorization.
+
+See [admission diagnostics and integration recipes](admission.md) for bounded startup
+rate settings, rejection causes, policy isolation and verification commands.
+See the [challenge timing lab](../examples/challenge-timing/README.md) for
+CPU-quota measurements, fallback checks and deterministic expiry evidence.

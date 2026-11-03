@@ -1,0 +1,52 @@
+{
+  "cpu": 0.25,
+  "mode": "missing-webassembly",
+  "trial": 0,
+  "success": false,
+  "port": 46749,
+  "timeout_ms": 310000,
+  "accepted": true,
+  "continuation": true,
+  "errors": [],
+  "responses": [
+    {
+      "status": 428,
+      "path": "/",
+      "headers": {
+        "cache-control": "no-store",
+        "content-language": "en",
+        "content-length": "3479",
+        "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+        "content-type": "text/html; charset=utf-8",
+        "referrer-policy": "no-referrer",
+        "vary": "Accept-Language",
+        "x-content-type-options": "nosniff"
+      }
+    }
+  ],
+  "trace": [
+    {
+      "type": "challenge-issued",
+      "issued": 1792336610,
+      "difficulty": 18,
+      "at_ms": 3233664265.309245
+    },
+    {
+      "type": "webcrypto-started",
+      "at_ms": 3233665261.451473
+    }
+  ],
+  "browser": "151.0.7922.34",
+  "cgroup_cpu_max": "25000 100000",
+  "challenge_received_wall_ms": 1792336610349,
+  "difficulty": 18,
+  "challenge_age_at_response_s": 0.3489999771118164,
+  "failure": "TimeoutError: page.goto: Timeout 30000ms exceeded.\nCall log:\n  - navigating to \"https://submit.test:46749/\", waiting until \"domcontentloaded\"\n",
+  "timeout": true,
+  "accepted_proof_ms": 34177.99911212921,
+  "continuation_status": 200,
+  "continuation_ms": 34677.85868310928,
+  "progress": "",
+  "final_url": "https://submit.test:46749/",
+  "simulation": true
+}

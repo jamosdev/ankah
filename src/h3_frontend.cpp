@@ -73,6 +73,7 @@ struct ResponseChunk {
 };
 
 struct Stream {
+    ankah_admission_result admission{};
     Connection *owner = nullptr;
     int64_t id = -1;
     ankah_request request{};
@@ -390,7 +391,7 @@ int end_headers(nghttp3_conn *, int64_t, int, void *, void *data) {
     int rate_class = 0, proved = 0, crawler = 0, bing_claim = 0;
     int status = stream->owner->server->options.admit(
         &stream->request, stream->authority.c_str(), stream->owner->peer_ip.c_str(),
-        &rate_class, &proved, &crawler, &bing_claim);
+        &rate_class, &proved, &crawler, &bing_claim, &stream->admission);
     if (status) {
         stream->fail(status, status == 429 ? "Rate limit exceeded\n" :
                      status == 421 ? "Unexpected Host\n" :
@@ -398,6 +399,7 @@ int end_headers(nghttp3_conn *, int64_t, int, void *, void *data) {
         return 0;
     }
     if ((crawler || bing_claim) && ankah_crawler_acquire() != 0) {
+        stream->admission.reason = ANKAH_ADMISSION_CRAWLER_CONCURRENCY;
         stream->fail(429, "Crawler concurrency exceeded\n");
         return 0;
     }
@@ -433,6 +435,7 @@ int receive_data(nghttp3_conn *, int64_t, const uint8_t *data, size_t length,
         }
         if (length > MAX_STREAM_REQUEST_QUEUE - stream->request_queued ||
             length > MAX_GLOBAL_REQUEST_QUEUE - s->request_queued) {
+            stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
             stream->fail(503, "Request body queue unavailable\n");
             return 0;
         }
@@ -448,6 +451,7 @@ int receive_data(nghttp3_conn *, int64_t, const uint8_t *data, size_t length,
         }
         if (length > MAX_CONNECTION_BODY - c->unknown_body ||
             length > MAX_GLOBAL_BODY - s->unknown_body) {
+            stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
             stream->fail(503, "Request body buffer unavailable\n");
             return 0;
         }
@@ -565,7 +569,10 @@ int stream_close(ngtcp2_conn *, uint32_t flags, int64_t id,
             hflags |= NGHTTP3_STREAM_CLOSE_FLAG_RX_APP_ERROR_CODE_SET;
         if (flags & NGTCP2_STREAM_CLOSE2_FLAG_TX_APP_ERROR_CODE_SET)
             hflags |= NGHTTP3_STREAM_CLOSE_FLAG_TX_APP_ERROR_CODE_SET;
-        nghttp3_conn_close_stream2(c->http, id, hflags, rx_error, tx_error);
+        int result = nghttp3_conn_close_stream2(c->http, hflags, id,
+                                                rx_error, tx_error);
+        if (result != 0 && result != NGHTTP3_ERR_STREAM_NOT_FOUND)
+            c->failed = true;
     }
     if (auto *stream = c->find_stream(id)) {
         stream->closed = true;
@@ -676,6 +683,7 @@ void Stream::fail(int code, const char *message) {
                                          NGHTTP3_H3_REQUEST_CANCELLED);
     failed = true;
     stopped = true;
+    if (admission.reason) ankah_admission_record(&admission, response_started ? 0 : code, "h3");
     if (response_started) {
         if (owner->quic) ngtcp2_conn_shutdown_stream_write(
             owner->quic, 0, id, NGHTTP3_H3_INTERNAL_ERROR);
@@ -683,6 +691,9 @@ void Stream::fail(int code, const char *message) {
         return;
     }
     close_core();
+    if (admission.reason) {
+        message = ankah_admission_body(admission.reason);
+    }
     std::string body_text = message;
     response_status = code;
     response_headers.clear();
@@ -693,6 +704,7 @@ void Stream::fail(int code, const char *message) {
         std::snprintf(header.value, sizeof(header.value), "%s", value.c_str());
         response_headers.push_back(header);
     };
+    if (admission.reason) add("x-ankah-admission-reason", ankah_admission_name(admission.reason));
     add("content-type", "text/plain; charset=utf-8");
     add("content-length", std::to_string(body_text.size()));
     add("cache-control", "no-store");
@@ -746,6 +758,10 @@ void Stream::append_response(const char *data, size_t size) {
     if (size > MAX_STREAM_RESPONSE_QUEUE - response_queued ||
         size > MAX_CONNECTION_RESPONSE_QUEUE - owner->response_queued ||
         size > MAX_GLOBAL_RESPONSE_QUEUE - s->response_queued) {
+        if (!admission.recorded) {
+            admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
+            ankah_admission_record(&admission, 0, "h3");
+        }
         owner->failed = true;
         return;
     }
@@ -937,7 +953,7 @@ void on_core_connected(uv_connect_t *request, int status) {
         std::to_string(stream->has_length ? stream->declared_length : stream->body.size()) +
         "\r\nX-Ankah-Internal-Key: " + s->options.internal_key +
         "\r\nX-Ankah-Internal-Peer: " + stream->owner->peer_ip +
-        "\r\nX-Ankah-Internal-Language-Logged: 1\r\n";
+        "\r\nX-Ankah-Internal-Language-Logged: 1\r\nX-Ankah-Internal-Protocol: h3\r\n";
     if (stream->bing_claim)
         stream->request_head += "X-Ankah-Internal-Crawler-Slot: " +
             std::to_string(stream->crawler_slot_id) + "\r\n";
@@ -1206,11 +1222,20 @@ void Server::receive(const sockaddr *peer, const uint8_t *data, size_t length) {
     auto it = by_cid.find(key);
     if (it != by_cid.end()) c = it->second;
     if (!c) {
-        if (draining || connections.size() >= MAX_CONNECTIONS ||
-            length < NGTCP2_MAX_UDP_PAYLOAD_SIZE) return;
+        if (draining || length < NGTCP2_MAX_UDP_PAYLOAD_SIZE) return;
         ngtcp2_pkt_hd header{};
         if (ngtcp2_accept(&header, data, length) != 0 ||
             header.type != NGTCP2_PKT_INITIAL) return;
+        if (connections.size() >= MAX_CONNECTIONS) {
+            ankah_admission_result result{};
+            result.reason = ANKAH_ADMISSION_CONNECTION_CAPACITY;
+            result.rate_class = -1;
+            if (peer->sa_family == AF_INET)
+                uv_ip4_name(reinterpret_cast<const sockaddr_in *>(peer), result.ip, sizeof(result.ip));
+            else uv_ip6_name(reinterpret_cast<const sockaddr_in6 *>(peer), result.ip, sizeof(result.ip));
+            ankah_admission_record(&result, 0, "h3");
+            return;
+        }
         if (!header.tokenlen) {
             ngtcp2_cid retry_cid{};
             retry_cid.datalen = CID_LENGTH;

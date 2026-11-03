@@ -46,6 +46,10 @@ class MatrixClient:
         self.pacer.wait(5)
         return self.client.cancel_queued_responses()
 
+    def survives_earlier_stream_close(self):
+        self.pacer.wait(2)
+        return self.client.survives_earlier_stream_close()
+
 
 def pytest_addoption(parser):
     group = parser.getgroup("protocol-matrix")

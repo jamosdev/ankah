@@ -11,9 +11,8 @@ RUN go vet ./... && go test -race -count=1 ./...
 RUN CGO_ENABLED=0 go build -trimpath -o /out/edge ./cmd/edge
 
 FROM debian:trixie-slim@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
-RUN apt-get update \
- && apt-get install -y --no-install-recommends iproute2 curl \
- && rm -rf /var/lib/apt/lists/*
+COPY --from=ankah_scripts apt-install-bounded.sh /tmp/apt-install-bounded.sh
+RUN sh /tmp/apt-install-bounded.sh iproute2 curl
 COPY --from=build /out/edge /usr/local/bin/edge
 COPY dots_server.yaml /etc/edge/dots_server.yaml
 COPY start.sh /start.sh

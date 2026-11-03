@@ -24,6 +24,7 @@
 #include "header_names.h"
 #include "language_internal.h"
 #include "rate.h"
+#include "ankah/admission.h"
 #include "timeout_policy.h"
 #include "abuse_policy.h"
 #include "dots.h"
@@ -222,6 +223,7 @@ struct connection {
     int client_shutdown_done;
     int websocket;
     int internal;
+    ankah_admission_result admission;
     int rate_checked;
     int rate_class;
     int proved;
@@ -382,6 +384,7 @@ typedef struct {
     size_t max_upload;
     cache_blob *cache_first, *cache_last;
     rate_limit rate_limits[RATE_CLASSES];
+    unsigned int rate_settings[RATE_SETTINGS];
     char dashboard_ip[64];
     int dashboard_port;
     int dashboard;
@@ -453,6 +456,7 @@ static void refresh_timeout(connection *c);
 static size_t header_end(const char *bytes, size_t length);
 static int save_stats(void);
 static void disable_dashboard(void);
+static void record_admission(connection *c, int status);
 static void hex_encode(const unsigned char *input, size_t size, char *out);
 static void on_disk_result(int kind, void *context, int result,
                            uint64_t generation, void *owner);
@@ -724,16 +728,9 @@ static int unlock_url(const connection *c, const char *return_path, char *out, s
 
 static int allow_rate(rate_class kind, const char *ip) {
     rate_limit *limit = &config.rate_limits[kind];
-    double global_burst = kind == RATE_PROTECTED ? 1000.0 :
-                          kind == RATE_CRAWLER ? 10.0 : 200.0;
-    double global_refill = kind == RATE_PROTECTED ? 500.0 :
-                           kind == RATE_CRAWLER ? 2.0 : 100.0;
-    double client_burst = kind == RATE_PROTECTED ? 200.0 :
-                          kind == RATE_CRAWLER ? 10.0 : 40.0;
-    double client_refill = kind == RATE_PROTECTED ? 100.0 :
-                           kind == RATE_CRAWLER ? 2.0 : 20.0;
-    return ankah_rate_allow(limit, ip, uv_hrtime(), global_burst, global_refill,
-                            client_burst, client_refill);
+    const unsigned int *values = &config.rate_settings[kind * 4];
+    return ankah_rate_allow(limit, ip, uv_hrtime(), values[0], values[1],
+                            values[2], values[3]);
 }
 
 static int hex_value(char c) {
@@ -1387,8 +1384,21 @@ static int host_option(const char *name, const char *value, const option_context
 static int apply_option(const char *name, const char *value,
                         const option_context *context, option_state *state) {
     int health = health_name(name);
+    unsigned int rate_index;
     if (loading_policy) return policy_option(loading_policy, name, value);
     if (loading_host) return host_option(name, value, context);
+    for (rate_index = 0; rate_index < RATE_SETTINGS; ++rate_index) {
+        if (!strcmp(name, ankah_rate_names[rate_index])) {
+            uint64_t n;
+            unsigned int maximum = ankah_rate_defaults[rate_index] * 10;
+            if (decimal_u64(value, &n) || n < 1 || n > maximum) {
+                fprintf(stderr, "Ankah invalid %s: permitted range 1..%u\n", name, maximum);
+                return -1;
+            }
+            config.rate_settings[rate_index] = (unsigned int)n;
+            return 0;
+        }
+    }
     if (!strcmp(name, "virtual-host")) {
         char path[CONFIG_PATH_MAX];
         option_state host_state = {0};
@@ -1705,6 +1715,18 @@ invalid:
 
 static int apply_environment(option_state *state) {
     static const struct { const char *variable; const char *option; } options[] = {
+        {"ANKAH_RATE_ANONYMOUS_GLOBAL_BURST", "rate-anonymous-global-burst"},
+        {"ANKAH_RATE_ANONYMOUS_GLOBAL_RPS", "rate-anonymous-global-rps"},
+        {"ANKAH_RATE_ANONYMOUS_CLIENT_BURST", "rate-anonymous-client-burst"},
+        {"ANKAH_RATE_ANONYMOUS_CLIENT_RPS", "rate-anonymous-client-rps"},
+        {"ANKAH_RATE_PROTECTED_GLOBAL_BURST", "rate-protected-global-burst"},
+        {"ANKAH_RATE_PROTECTED_GLOBAL_RPS", "rate-protected-global-rps"},
+        {"ANKAH_RATE_PROTECTED_CLIENT_BURST", "rate-protected-client-burst"},
+        {"ANKAH_RATE_PROTECTED_CLIENT_RPS", "rate-protected-client-rps"},
+        {"ANKAH_RATE_CRAWLER_GLOBAL_BURST", "rate-crawler-global-burst"},
+        {"ANKAH_RATE_CRAWLER_GLOBAL_RPS", "rate-crawler-global-rps"},
+        {"ANKAH_RATE_CRAWLER_CLIENT_BURST", "rate-crawler-client-burst"},
+        {"ANKAH_RATE_CRAWLER_CLIENT_RPS", "rate-crawler-client-rps"},
         {"ANKAH_LISTEN", "listen"},
         {"ANKAH_UPSTREAM", "upstream"},
         {"ANKAH_LINK", "ankah-link"},
@@ -1950,6 +1972,7 @@ static int parse_options(int argc, char **argv, int *child_index) {
     option_state state;
     option_context context;
     int config_file, i;
+    memcpy(config.rate_settings, ankah_rate_defaults, sizeof(config.rate_settings));
     memset(&state, 0, sizeof(state));
     strcpy(config.listen_ip, "0.0.0.0");
     config.listen_port = 8000;
@@ -2221,6 +2244,10 @@ static int queue_bytes(connection *c, uv_stream_t *destination,
     int result;
     if (!write || length > 65536) { free(write); return -1; }
     if (ankah_queue_reserve(destination == (uv_stream_t *)&c->client, length)) {
+        if (!c->admission.recorded) {
+            c->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
+            record_admission(c, 0);
+        }
         free(write); return -1;
     }
     write->buffer.base = (char *)malloc(length ? length : 1);
@@ -3242,10 +3269,27 @@ static int serve_spa_fallback(connection *c) {
     return serve_static_entry(c, ankah_static_fallback(connection_bundle(c)), 1, NULL);
 }
 
+static void record_admission(connection *c, int status) {
+    const char *protocol = c->internal ? ankah_header_value(&c->request, "X-Ankah-Internal-Protocol") : NULL;
+    snprintf(c->admission.ip, sizeof(c->admission.ip), "%s", c->peer_ip);
+    snprintf(c->admission.host, sizeof(c->admission.host), "%s", c->selected_host ? c->selected_host->name : config.public_host);
+    c->admission.rate_class = c->admission.reason == ANKAH_ADMISSION_TEMPORARY_ABUSE_BLOCK ? -1 : c->rate_class;
+    if (c->policy) {
+        snprintf(c->admission.policy, sizeof(c->admission.policy), "%s", c->policy->id[0] ? c->policy->id : "default");
+        snprintf(c->admission.route, sizeof(c->admission.route), "%s", c->selected_host->routes[c->route_id].id);
+    }
+    ankah_admission_record(&c->admission, status, protocol ? protocol : "http/1.1");
+}
+
 static void respond(connection *c, int status, const char *reason,
                     const char *type, const char *body, const char *extra) {
     char response[16384];
+    char admission_header[128] = "";
     size_t body_size;
+    if (c->admission.reason) {
+        record_admission(c, status);
+        snprintf(admission_header, sizeof(admission_header), "X-Ankah-Admission-Reason: %s\r\n", ankah_admission_name(c->admission.reason));
+    }
     char localized_headers[64];
     const char *language_headers = "";
     const char *charset = "";
@@ -3275,9 +3319,9 @@ static void respond(connection *c, int status, const char *reason,
                           "Content-Length: %zu\r\nCache-Control: no-store\r\n"
                           "X-Content-Type-Options: nosniff\r\n"
                           "Referrer-Policy: no-referrer\r\n"
-                          "%sConnection: close\r\n%s%s\r\n%s",
+                          "%sConnection: close\r\n%s%s%s\r\n%s",
                           status, reason, type, charset, body_size, language_headers,
-                          extra ? extra : "",
+                          extra ? extra : "", admission_header,
                           c->abuse_action ? "Ankah-Proxy-Action: block\r\n" : "",
                           !strcmp(c->request.method, "HEAD") ? "" : body);
     if (length < 0 || (size_t)length >= sizeof(response) ||
@@ -3378,12 +3422,15 @@ static rate_class request_rate_class(const ankah_request *request, int proved,
 
 static int frontend_admit(const ankah_request *request, const char *host,
                           const char *direct_peer, int *kind, int *proved,
-                          int *crawler, int *bing_claim) {
-    char resolved[64];
+                          int *crawler, int *bing_claim, ankah_admission_result *result) {
+    char resolved[64] = "";
     unsigned int i;
     int status = 0, rate_result = 0, route_challenge = 0;
+    memset(result, 0, sizeof(*result));
+    result->rate_class = -1;
     for (i = 0; i < request->count; ++i) {
-        if (same_ascii(request->headers[i].name, "X-Ankah-Internal-Rate-Checked") ||
+        if (same_ascii(request->headers[i].name, "X-Ankah-Internal-Protocol") ||
+            same_ascii(request->headers[i].name, "X-Ankah-Internal-Rate-Checked") ||
             same_ascii(request->headers[i].name, "X-Ankah-Internal-Proved") ||
             same_ascii(request->headers[i].name, "X-Ankah-Internal-Crawler-Slot")) {
             status = 400;
@@ -3393,15 +3440,22 @@ static int frontend_admit(const ankah_request *request, const char *host,
     if (!status && ankah_resolve_client_ip(request, direct_peer,
             config.trusted_proxies, config.trusted_proxy_count,
             resolved, sizeof(resolved)) != 0) status = 400;
+    snprintf(result->ip, sizeof(result->ip), "%s", resolved);
     if (config.host_count) {
         int index = ankah_host_find(config.hosts, config.host_count, host);
         if (index < 0) return -index;
+        snprintf(result->host, sizeof(result->host), "%s", config.hosts[index].name);
         if (index > 0) {
             unsigned int route;
             int validation = ankah_host_request(&config.hosts[index], request, host,
                                                  ankah_header_value(request, "Host") == NULL, &route);
             if (validation) return validation;
+            if (route != ANKAH_LOCAL_ROUTE) {
+                snprintf(result->route, sizeof(result->route), "%s", config.hosts[index].routes[route].id);
+                snprintf(result->policy, sizeof(result->policy), "%s", ankah_host_policy(&config.hosts[index], route)->id[0] ? ankah_host_policy(&config.hosts[index], route)->id : "default");
+            }
             if (route != ANKAH_LOCAL_ROUTE && !config.hosts[index].routes[route].challenge) {
+                result->rate_class = -1;
                 *kind = 1; *proved = 0; *crawler = 0; *bing_claim = 0;
                 return status;
             }
@@ -3409,8 +3463,14 @@ static int frontend_admit(const ankah_request *request, const char *host,
         }
         host = config.hosts[index].authority;
     } else if (!status && (!host || !same_ascii(host, config.public_host))) status = 421;
-    if (!config.host_count) host = config.public_host;
-    if (!status && gateway_blocked(resolved)) status = 403;
+    if (!config.host_count) {
+        host = config.public_host;
+        snprintf(result->host, sizeof(result->host), "%s", config.public_host);
+    }
+    if (!status && gateway_blocked(resolved)) {
+        result->reason = ANKAH_ADMISSION_TEMPORARY_ABUSE_BLOCK;
+        status = 403;
+    }
     if (!status) {
         *proved = request_proved(request, host);
         *crawler = !route_challenge && ankah_google_crawler_is_known(resolved);
@@ -3418,6 +3478,8 @@ static int frontend_admit(const ankah_request *request, const char *host,
         if (*crawler) *proved = 1;
         *kind = request_rate_class(request, *proved, *crawler || *bing_claim);
         if (!*bing_claim) rate_result = allow_rate((rate_class)*kind, resolved);
+        result->rate_class = *kind;
+        result->reason = ankah_admission_rate(*kind, rate_result);
         if (rate_result) status = 429;
         if (rate_result == 1 &&
             ankah_abuse_record(config.abuse_policy, resolved,
@@ -3484,6 +3546,8 @@ static int classify_crawler(connection *c, int preadmitted) {
     }
     if (!claims_bingbot(&c->request)) return 0;
     if (!c->external_crawler_slot_id && ankah_crawler_acquire() != 0) {
+        c->rate_class = RATE_CRAWLER;
+        c->admission.reason = ANKAH_ADMISSION_CRAWLER_CONCURRENCY;
         respond(c, 429, "Too Many Requests", "text/plain",
                 "Crawler concurrency exceeded\n", "Retry-After: 1\r\n");
         return -1;
@@ -3805,8 +3869,8 @@ static void handle_challenge(connection *c) {
                                     "Allow: GET, POST\r\n");
             return;
         }
-        ankah_session *session = ankah_session_new_with_proof(config.secret,
-            connection_host(c), (uint64_t)time(NULL), &c->request, c->peer_ip, c->proved);
+        ankah_session *session = ankah_session_new_diagnosed(config.secret,
+            connection_host(c), (uint64_t)time(NULL), &c->request, c->peer_ip, c->proved, &c->admission.reason);
         size_t end = header_end(c->initial, c->initial_size);
         if (!session) {
             tally(c, ANKAH_STAT_challenge_session_rejected, 1);
@@ -3850,8 +3914,8 @@ static void handle_route_challenge(connection *c) {
     if (!request) { close_connection(c); return; }
     strcpy(request->method, "GET");
     strcpy(request->target, c->request.target);
-    session = ankah_session_new_with_proof(config.secret, connection_host(c),
-                (uint64_t)time(NULL), request, c->peer_ip, 0);
+    session = ankah_session_new_diagnosed(config.secret, connection_host(c),
+                (uint64_t)time(NULL), request, c->peer_ip, 0, &c->admission.reason);
     free(request);
     if (!session) {
         respond(c, 503, "Unavailable", "text/plain", "Challenge capacity reached\n", NULL);
@@ -3878,8 +3942,8 @@ static void handle_unlock(connection *c) {
         respond_curl_challenge(c, 302, "Found", "", 1);
         return;
     }
-    session = ankah_session_new_with_proof(config.secret, connection_host(c),
-                                (uint64_t)time(NULL), &c->request, c->peer_ip, c->proved);
+    session = ankah_session_new_diagnosed(config.secret, connection_host(c),
+                                (uint64_t)time(NULL), &c->request, c->peer_ip, c->proved, &c->admission.reason);
     if (!session) {
         tally(c, ANKAH_STAT_challenge_session_rejected, 1);
         respond(c, 503, "Unavailable", "text/plain", "Challenge capacity reached\n", NULL);
@@ -5020,8 +5084,128 @@ static shared_body *render_metrics(void) {
     metric_u64(&text, "ankah_static_throttle_client_bytes_per_second_limit",
                "Configured per-client packaged static throttle byte rate.",
                "gauge", config.throttle_client_bytes_per_second);
+    metric_header(&text, "ankah_admission_rejections_total", "Admission rejections by cause since collection start.", "counter");
+    {
+        unsigned int index;
+        for (index = 1; index < ANKAH_ADMISSION_REASONS; ++index) {
+            ankah_text_string(&text, "ankah_admission_rejections_total{reason=\"");
+            ankah_text_string(&text, ankah_admission_name((ankah_admission_reason)index));
+            ankah_text_string(&text, "\"} ");
+            ankah_text_u64(&text, ankah_admissions.counters[index]);
+            ankah_text_string(&text, "\n");
+        }
+        metric_header(&text, "ankah_rate_limit", "Effective startup rate setting.", "gauge");
+        for (index = 0; index < RATE_SETTINGS; ++index) {
+            ankah_text_string(&text, "ankah_rate_limit{setting=\"");
+            ankah_text_string(&text, ankah_rate_names[index]);
+            ankah_text_string(&text, "\"} ");
+            ankah_text_u64(&text, config.rate_settings[index]);
+            ankah_text_string(&text, "\n");
+        }
+    }
     metric_u64(&text, "ankah_stats_epoch_seconds", "Statistics epoch as Unix time.",
                "gauge", ankah_stats_epoch());
+    return body_from_text(&text);
+}
+
+/* Escape configured identifiers too: these are never copied from request targets. */
+static void admission_string(ankah_text *text, const char *value) {
+    const unsigned char *p = (const unsigned char *)value;
+    ankah_text_string(text, "\"");
+    for (; *p; ++p) {
+        char escaped[7];
+        if (*p < 32 || *p == '"' || *p == '\\') {
+            snprintf(escaped, sizeof(escaped), "\\u%04x", (unsigned int)*p);
+            ankah_text_string(text, escaped);
+        } else ankah_text_append(text, (const char *)p, 1);
+    }
+    ankah_text_string(text, "\"");
+}
+static void admission_pair(ankah_text *text, const char *name, const char *value) {
+    admission_string(text, name);
+    ankah_text_string(text, ":");
+    admission_string(text, value);
+}
+static shared_body *render_admission(void) {
+    ankah_text text;
+    size_t i;
+    unsigned int h, p;
+    ankah_text_init(&text);
+    ankah_text_string(&text, "{\"v\":1,\"restart_required\":true,");
+    json_pair(&text, "collection_started", ankah_admissions.started);
+    ankah_text_string(&text, ",");
+    json_pair(&text, "overwritten", ankah_admissions.overwritten);
+    ankah_text_string(&text, ",\"limits\":{");
+    for (i = 0; i < RATE_SETTINGS; ++i) {
+        if (i) ankah_text_string(&text, ",");
+        admission_string(&text, ankah_rate_names[i]);
+        ankah_text_string(&text, ":{");
+        json_pair(&text, "value", config.rate_settings[i]);
+        ankah_text_string(&text, ",\"min\":1,");
+        json_pair(&text, "max", ankah_rate_defaults[i] * 10);
+        ankah_text_string(&text, "}");
+    }
+    ankah_text_string(&text, "},\"capacity\":{");
+    json_pair(&text, "connections", MAX_CONNECTIONS);
+    ankah_text_string(&text, ",");
+    json_pair(&text, "tls_connections", config.max_connections ? config.max_connections : ANKAH_FRONTEND_MAX_CONNECTIONS);
+    ankah_text_string(&text, ",");
+    json_pair(&text, "pending_headers", PENDING_CONNECTIONS);
+    ankah_text_string(&text, ",");
+    json_pair(&text, "anonymous_connections", ANONYMOUS_CONNECTIONS);
+    ankah_text_string(&text, ",\"crawler_concurrency\":1,\"sessions\":4096,\"session_per_ip\":64,\"session_anonymous_total\":3072,\"session_saved_body_memory\":67108864,");
+    json_pair(&text, "request_queue_bytes", config.request_queue);
+    ankah_text_string(&text, ",");
+    json_pair(&text, "response_queue_bytes", config.response_queue);
+    ankah_text_string(&text, "},\"policies\":[");
+    {
+        int comma = 0;
+        for (h = 0; h < config.host_count; ++h) {
+            const ankah_host *host = &config.hosts[h];
+            for (p = 0; p <= host->policy_count; ++p) {
+                const ankah_upstream_policy *policy = p ? &host->policies[p - 1] : &host->defaults;
+                if (!policy->concurrency) continue;
+                if (comma++) ankah_text_string(&text, ",");
+                ankah_text_string(&text, "{");
+                admission_pair(&text, "host", host->name);
+                ankah_text_string(&text, ",");
+                admission_pair(&text, "policy", policy->id[0] ? policy->id : "default");
+                ankah_text_string(&text, ",");
+                json_pair(&text, "active", policy->active);
+                ankah_text_string(&text, ",");
+                json_pair(&text, "limit", policy->concurrency);
+                ankah_text_string(&text, "}");
+            }
+        }
+    }
+    ankah_text_string(&text, "],\"counters\":{");
+    for (i = 1; i < ANKAH_ADMISSION_REASONS; ++i) {
+        if (i > 1) ankah_text_string(&text, ",");
+        json_pair(&text, ankah_admission_name((ankah_admission_reason)i), ankah_admissions.counters[i]);
+    }
+    ankah_text_string(&text, "},\"events\":[");
+    for (i = 0; i < ankah_admissions.count; ++i) {
+        const ankah_admission_event *event = &ankah_admissions.events[(ankah_admissions.sequence - 1 - i) % ANKAH_ADMISSION_EVENTS];
+        const ankah_admission_result *result = &event->result;
+        const char *kind = result->rate_class == 0 ? "anonymous" : result->rate_class == 1 ? "protected" : result->rate_class == 2 ? "crawler" : "none";
+        if (i) ankah_text_string(&text, ",");
+        ankah_text_string(&text, "{");
+        json_pair(&text, "sequence", event->sequence);
+        ankah_text_string(&text, ",");
+        json_pair(&text, "timestamp", event->timestamp);
+        ankah_text_string(&text, ",\"status\":");
+        if (event->status) ankah_text_u64(&text, (uint64_t)event->status);
+        else ankah_text_string(&text, "null");
+        ankah_text_string(&text, ","); admission_pair(&text, "reason", ankah_admission_name(result->reason));
+        ankah_text_string(&text, ","); admission_pair(&text, "protocol", event->protocol);
+        ankah_text_string(&text, ","); admission_pair(&text, "rate_class", kind);
+        ankah_text_string(&text, ","); admission_pair(&text, "ip", result->ip);
+        ankah_text_string(&text, ","); admission_pair(&text, "host", result->host);
+        ankah_text_string(&text, ","); admission_pair(&text, "route", result->route);
+        ankah_text_string(&text, ","); admission_pair(&text, "policy", result->policy);
+        ankah_text_string(&text, "}");
+    }
+    ankah_text_string(&text, "]}");
     return body_from_text(&text);
 }
 
@@ -5424,7 +5608,7 @@ static void finish_mascot_upload(connection *c) {
 }
 
 static void handle_dashboard(connection *c, size_t end, const char *target) {
-    enum { UNKNOWN, SCHEMA, LIVE, HISTORY, EXPORT, RESET, METRICS, AUTH_QR,
+    enum { UNKNOWN, SCHEMA, LIVE, HISTORY, EXPORT, RESET, METRICS, ADMISSION, AUTH_QR,
            AUTH_LOGIN, AUTH_LOGOUT, MASCOT, DISABLE } route = UNKNOWN;
     const char *query = strchr(target, '?');
     size_t length = query ? (size_t)(query - target) : strlen(target);
@@ -5618,6 +5802,7 @@ static void handle_dashboard(connection *c, size_t end, const char *target) {
     }
     if (same_path(target, length, "/stats/schema")) route = SCHEMA;
     else if (same_path(target, length, "/stats/live")) route = LIVE;
+    else if (same_path(target, length, "/stats/admission")) route = ADMISSION;
     else if (same_path(target, length, "/stats/history")) route = HISTORY;
     else if (same_path(target, length, "/stats/export.csv")) route = EXPORT;
     else if (same_path(target, length, "/stats/reset")) route = RESET;
@@ -5636,6 +5821,7 @@ static void handle_dashboard(connection *c, size_t end, const char *target) {
             return;
         }
         ankah_stats_init(wall);
+        ankah_admission_reset(config.dashboard, wall);
         body_release(config.live_body);
         config.live_body = NULL;
         stats_sample(wall, &sessions);
@@ -5679,6 +5865,7 @@ static void handle_dashboard(connection *c, size_t end, const char *target) {
     if (route == METRICS) body = render_metrics();
     else if (route == SCHEMA) body = render_schema();
     else if (route == LIVE) body = live_body();
+    else if (route == ADMISSION) body = render_admission();
     else {
         uint64_t hours = ANKAH_STAT_HOURS, days = ANKAH_STAT_DAYS;
         if (history_query(query ? query + 1 : NULL, &hours, &days) != 0) {
@@ -5904,6 +6091,7 @@ static void handle_initial(connection *c) {
         return;
     }
     if (gateway_blocked(c->peer_ip)) {
+        c->admission.reason = ANKAH_ADMISSION_TEMPORARY_ABUSE_BLOCK;
         c->abuse_action = c->trusted_direct_peer;
         respond(c, 403, "Forbidden", "text/plain",
                 "Client temporarily blocked\n", "Retry-After: 600\r\n");
@@ -5933,6 +6121,7 @@ static void handle_initial(connection *c) {
     if (c->admission_state == 0) {
         if (c->rate_class == RATE_ANONYMOUS &&
             config.anonymous_connections >= ANONYMOUS_CONNECTIONS) {
+            c->admission.reason = ANKAH_ADMISSION_ANONYMOUS_CONNECTION_CAPACITY;
             tally(c, ANKAH_STAT_anonymous_connection_rejected, 1);
             respond(c, 503, "Service Unavailable", "text/plain",
                     "Anonymous connection capacity reached\n", "Retry-After: 1\r\n");
@@ -5948,6 +6137,7 @@ static void handle_initial(connection *c) {
         if (!preadmitted)
             rate_result = allow_rate((rate_class)c->rate_class, c->peer_ip);
         if (rate_result) {
+            c->admission.reason = ankah_admission_rate(c->rate_class, rate_result);
             if (rate_result == 1) abuse_event(c, ANKAH_ABUSE_CLIENT_RATE, NULL);
             tally(c, ANKAH_STAT_rate_limited, 1);
             tally(c, c->rate_class == RATE_PROTECTED ?
@@ -5959,6 +6149,7 @@ static void handle_initial(connection *c) {
     }
     if (c->crawler && !c->crawler_slot && !c->external_crawler_slot_id) {
         if (ankah_crawler_acquire() != 0) {
+            c->admission.reason = ANKAH_ADMISSION_CRAWLER_CONCURRENCY;
             respond(c, 429, "Too Many Requests", "text/plain",
                     "Crawler concurrency exceeded\n", "Retry-After: 1\r\n");
             return;
@@ -6330,7 +6521,9 @@ static void accept_connection(uv_stream_t *server, int dashboard) {
         if (!dashboard && config.pending_connections >= PENDING_CONNECTIONS)
             ankah_stats_add(ANKAH_STAT_pending_connection_refused, 1);
         if (discard && uv_tcp_init(config.loop, discard) == 0) {
-            uv_accept(server, (uv_stream_t *)discard);
+            if (uv_accept(server, (uv_stream_t *)discard) == 0 && !dashboard)
+                ankah_admission_socket(discard, config.pending_connections >= PENDING_CONNECTIONS ?
+                    ANKAH_ADMISSION_PENDING_HEADER_CAPACITY : ANKAH_ADMISSION_CONNECTION_CAPACITY, "http/1.1");
             uv_close((uv_handle_t *)discard, on_discard_closed);
         } else free(discard);
         return;
@@ -6338,6 +6531,7 @@ static void accept_connection(uv_stream_t *server, int dashboard) {
     c = (connection *)calloc(1, sizeof(*c));
     if (!c) return;
     c->asset_index = -1;
+    c->rate_class = -1; /* No rate class before request admission. */
     c->dashboard = dashboard;
     c->admission_state = dashboard ? -1 : 0;
     c->internal = server == (uv_stream_t *)&config.internal_listener;
@@ -6411,6 +6605,7 @@ static void disable_dashboard(void) {
     stats_sample((uint64_t)time(NULL), &sessions);
     (void)save_stats();
     config.dashboard = 0;
+    ankah_admission_reset(0, 0);
     ankah_stats_disable();
     if (config.stats_timer_initialized)
         close_handle((uv_handle_t *)&config.stats_timer);
@@ -7063,6 +7258,7 @@ int main(int argc, char **argv) {
                         "[--allow-prefix /path] [--max-upload-mb n] "
                         "[--static-bundle dir] [--static-challenge true|false] [--static-cache-mb n] "
                         "[--mascot-file path] "
+                        "[--rate-{anonymous|protected|crawler}-{global|client}-{burst|rps} n] "
                         "[--static-throttle-prefix /path/] "
                         "[--static-throttle-global-connections n] "
                         "[--static-throttle-client-connections n] "
@@ -7248,6 +7444,7 @@ int main(int argc, char **argv) {
         uint64_t wall = (uint64_t)time(NULL);
         int restore = config.stats_path[0]
             ? ankah_stats_restore(config.stats_path, wall) : 0;
+        ankah_admission_reset(1, wall);
         if (!config.stats_path[0]) ankah_stats_init(wall);
         if (restore & ANKAH_STATS_DEGRADED) {
             fprintf(stderr, "Ankah statistics snapshot was unavailable or invalid: %s\n",

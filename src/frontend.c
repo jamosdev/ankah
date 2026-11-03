@@ -82,6 +82,7 @@ typedef struct {
 } h2_request_write;
 
 struct h2_stream {
+    ankah_admission_result admission;
     h2_stream *next;
     front_connection *front;
     int32_t id;
@@ -146,6 +147,7 @@ struct h2_stream {
 };
 
 struct front_connection {
+    ankah_admission_result admission;
     front_connection *previous, *next;
     uv_tcp_t client;
     uv_tcp_t bridge;
@@ -519,12 +521,27 @@ static void chunk_free(buffer_chunk *chunk) {
     free(chunk);
 }
 
+static void front_queue_refused(front_connection *front) {
+    if (front->admission.recorded) return;
+    front->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
+    if (!front->admission.ip[0]) {
+        snprintf(front->admission.ip, sizeof(front->admission.ip), "%s", front->peer_ip);
+        front->admission.rate_class = -1;
+    }
+    ankah_admission_record(&front->admission, 0, front->protocol_h2 ? "h2" : "http/1.1-tls");
+}
+static void h2_queue_refused(h2_stream *stream) {
+    if (stream->admission.recorded) return;
+    stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
+    ankah_admission_record(&stream->admission, 0, "h2");
+}
+
 static int queue_plain(front_connection *front, const void *data, size_t size) {
     buffer_chunk *chunk;
-    if (size > FRONT_MAX_PLAIN_OUTPUT - front->plain_queued) return -1;
+    if (size > FRONT_MAX_PLAIN_OUTPUT - front->plain_queued) { front_queue_refused(front); return -1; }
     chunk = chunk_new(data, size);
     if (!chunk) return -1;
-    if (ankah_queue_reserve(1, size)) { chunk_free(chunk); return -1; }
+    if (ankah_queue_reserve(1, size)) { front_queue_refused(front); chunk_free(chunk); return -1; }
     chunk->budget = 2;
     if (front->plain_last) front->plain_last->next = chunk;
     else front->plain_first = chunk;
@@ -772,6 +789,7 @@ static int tls_send(void *context, const unsigned char *data, size_t size) {
     ++front->cipher_pending;
     buffers[0] = write->buffer;
     if (ankah_queue_reserve(1, write->buffer.len)) {
+        front_queue_refused(front);
         --front->cipher_pending;
         free(write->buffer.base); free(write); return -1;
     }
@@ -790,8 +808,8 @@ static int tls_send(void *context, const unsigned char *data, size_t size) {
 static int append_cipher(front_connection *front, const void *data, size_t size) {
     size_t available = front->cipher_size - front->cipher_offset;
     unsigned char *replacement;
-    if (size > FRONT_MAX_CIPHER_INPUT - available) return -1;
-    if (ankah_queue_reserve(0, size)) return -1;
+    if (size > FRONT_MAX_CIPHER_INPUT - available) { front_queue_refused(front); return -1; }
+    if (ankah_queue_reserve(0, size)) { front_queue_refused(front); return -1; }
     replacement = malloc(available + size);
     if (!replacement) { ankah_queue_release(0, size); return -1; }
     if (available) memcpy(replacement, front->cipher_input + front->cipher_offset, available);
@@ -830,6 +848,7 @@ static int write_bridge(front_connection *front, const void *data, size_t size) 
     ++front->bridge_pending;
     buffers[0] = write->buffer;
     if (ankah_queue_reserve(0, write->buffer.len)) {
+        front_queue_refused(front);
         --front->bridge_pending;
         free(write->buffer.base); free(write); return -1;
     }
@@ -847,16 +866,23 @@ static int write_bridge(front_connection *front, const void *data, size_t size) 
 
 static int h1_local_response(front_connection *front, int status,
                              const ankah_request *request) {
-    char response[512];
+    char response[768];
+    char admission_header[128] = "";
+    if (front->admission.reason) {
+        ankah_admission_record(&front->admission, status, "http/1.1-tls");
+        snprintf(admission_header, sizeof(admission_header), "X-Ankah-Admission-Reason: %s\r\n", ankah_admission_name(front->admission.reason));
+    }
     ankah_language language = ankah_language_select(request);
     const char *reason = status == 503 ? "Service Unavailable" :
                          status == 429 ? "Too Many Requests" :
+                         status == 403 ? "Forbidden" :
                          status == 421 ? "Misdirected Request" :
                          status == 404 ? "Not Found" : status == 405 ? "Method Not Allowed" :
                          status == 413 ? "Content Too Large" : "Bad Request";
     const char *body = status == 503 ? "Anonymous connection capacity reached\n" :
                        status == 429 ? "Rate limit exceeded\n" :
                        status == 421 ? "Unexpected Host\n" : "Invalid HTTP request\n";
+    if (front->admission.reason) body = ankah_admission_body(front->admission.reason);
     body = ankah_language_message(language, body);
     char alternative[64] = "";
     int length;
@@ -866,10 +892,10 @@ static int h1_local_response(front_connection *front, int status,
     length = snprintf(response, sizeof(response),
         "HTTP/1.1 %d %s\r\nContent-Type: text/plain; charset=utf-8\r\n"
         "Content-Length: %zu\r\nContent-Language: %s\r\nVary: Accept-Language\r\n"
-        "Connection: close\r\n%s%s\r\n%s", status, reason, strlen(body),
+        "Connection: close\r\n%s%s%s\r\n%s", status, reason, strlen(body),
         ankah_language_tag(language),
         status == 429 || status == 503 ? "Retry-After: 1\r\n" : "",
-        alternative, body);
+        alternative, admission_header, body);
     if (length < 0 || (size_t)length >= sizeof(response) ||
         queue_plain(front, response, (size_t)length) != 0) return -1;
     front->h1_rejected = 1;
@@ -900,19 +926,24 @@ static int send_h1_header(front_connection *front) {
     if (status) return h1_local_response(front, status, &parsed);
     status = frontend.options.admit(&parsed, ankah_header_value(&parsed, "Host"),
                                     front->peer_ip, &rate_class, &proved, &crawler,
-                                    &bing_claim);
+                                    &bing_claim, &front->admission);
     if (status) return h1_local_response(front, status, &parsed);
     if (front->exact_route) {
         ankah_host *host = &frontend.options.hosts[front->selected_host];
         ankah_upstream_policy *policy = ankah_host_policy(host, front->route_id);
-        if ((!host->routes[front->route_id].challenge || proved) && policy->active >= policy->concurrency) return h1_local_response(front, 503, &parsed);
+        if ((!host->routes[front->route_id].challenge || proved) && policy->active >= policy->concurrency) {
+            front->admission.reason = ANKAH_ADMISSION_UPSTREAM_POLICY_CONCURRENCY;
+            return h1_local_response(front, 503, &parsed);
+        }
         if (!host->routes[front->route_id].challenge || proved) {
             ++policy->active;
             front->host_reserved = 1;
         }
     }
-    if ((crawler || bing_claim) && ankah_crawler_acquire() != 0)
+    if ((crawler || bing_claim) && ankah_crawler_acquire() != 0) {
+        front->admission.reason = ANKAH_ADMISSION_CRAWLER_CONCURRENCY;
         return h1_local_response(front, 429, &parsed);
+    }
     if (crawler || bing_claim) front->crawler_slot = 1;
     if (bing_claim) front->crawler_slot_id = ankah_frontend_next_crawler_slot_id();
     if (front->admission_state == 0) {
@@ -921,6 +952,7 @@ static int send_h1_header(front_connection *front) {
             ankah_stats_add(ANKAH_STAT_requests, 1);
             ankah_stats_add(ANKAH_STAT_responses_5xx, 1);
             ankah_stats_add(ANKAH_STAT_anonymous_connection_rejected, 1);
+            front->admission.reason = ANKAH_ADMISSION_ANONYMOUS_CONNECTION_CAPACITY;
             return h1_local_response(front, 503, &parsed);
         }
         --frontend.pending_connections;
@@ -943,7 +975,7 @@ static int send_h1_header(front_connection *front) {
         "X-Ankah-Internal-Rate-Checked: 1\r\nX-Ankah-Internal-Proved: 0\r\n";
     length = snprintf(metadata, sizeof(metadata),
                       "X-Ankah-Internal-Key: %s\r\nX-Ankah-Internal-Peer: %s\r\n"
-                      "X-Ankah-Internal-Language-Logged: 0\r\n"
+                      "X-Ankah-Internal-Language-Logged: 0\r\nX-Ankah-Internal-Protocol: http/1.1-tls\r\n"
                       "X-Ankah-Internal-Host: %s\r\n%s%s",
                       frontend.options.internal_key,
                       front->peer_ip,
@@ -1182,10 +1214,10 @@ static int h2_on_header(nghttp2_session *session, const nghttp2_frame *frame,
 static int h2_queue_response_body(h2_stream *stream, const void *data, size_t size) {
     buffer_chunk *chunk;
     if (!size) return 0;
-    if (size > H2_MAX_RESPONSE_QUEUE - stream->response_queued) return -1;
+    if (size > H2_MAX_RESPONSE_QUEUE - stream->response_queued) { h2_queue_refused(stream); return -1; }
     chunk = chunk_new(data, size);
     if (!chunk) return -1;
-    if (ankah_queue_reserve(1, size)) { chunk_free(chunk); return -1; }
+    if (ankah_queue_reserve(1, size)) { h2_queue_refused(stream); chunk_free(chunk); return -1; }
     chunk->budget = 2;
     if (stream->response_last) stream->response_last->next = chunk;
     else stream->response_first = chunk;
@@ -1411,10 +1443,14 @@ static void h2_local_response(h2_stream *stream, int status, const char *body) {
     char status_text[4], length_text[32];
     ankah_language selected = ankah_language_select(&stream->request);
     const char *language = ankah_language_tag(selected);
-    nghttp2_nv headers[8];
+    nghttp2_nv headers[9];
     nghttp2_data_provider provider;
     char alternative[48];
     size_t header_count;
+    if (stream->admission.reason) {
+        ankah_admission_record(&stream->admission, status, "h2");
+        body = ankah_admission_body(stream->admission.reason);
+    }
     body = ankah_language_message(selected, body);
     snprintf(status_text, sizeof(status_text), "%d", status);
     snprintf(length_text, sizeof(length_text), "%zu", strlen(body));
@@ -1433,6 +1469,8 @@ static void h2_local_response(h2_stream *stream, int status, const char *body) {
                  frontend.options.http3_port);
         headers[header_count++] = (nghttp2_nv)NV2("alt-svc", alternative);
     }
+    if (stream->admission.reason)
+        headers[header_count++] = (nghttp2_nv)NV2("x-ankah-admission-reason", ankah_admission_name(stream->admission.reason));
 #undef NV2
     stream->response_status = status;
     stream->response_final = 1;
@@ -1522,6 +1560,8 @@ static void h2_request_failure(h2_stream *stream, int status, const char *body) 
     front_connection *front = stream->front;
     if ((stream->request_stopped && stream->response_final) ||
         stream->closed_by_h2 || front->closing) return;
+    if (stream->response_final && stream->admission.reason)
+        ankah_admission_record(&stream->admission, 0, "h2");
     stream->request_stopped = 1;
     h2_discard_request(stream);
     h2_release_body(stream);
@@ -1694,7 +1734,7 @@ static void on_h2_core_connected(uv_connect_t *request, int status) {
     length = snprintf(head + used, capacity - used,
                       "%sX-Ankah-Internal-Key: %s\r\n"
                       "X-Ankah-Internal-Peer: %s\r\n"
-                      "X-Ankah-Internal-Language-Logged: 1\r\n"
+                      "X-Ankah-Internal-Language-Logged: 1\r\nX-Ankah-Internal-Protocol: h2\r\n"
                       "X-Ankah-Internal-Host: %s\r\n%s%s\r\n",
                       framing,
                       frontend.options.internal_key,
@@ -1724,6 +1764,7 @@ static void on_h2_core_connected(uv_connect_t *request, int status) {
     stream->request_head_size = used;
     if (!stream->has_content_length && !stream->chunked_bridge && stream->body_size) {
         if (ankah_queue_reserve(0, stream->body_size)) {
+            stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
             h2_request_failure(stream, 503, "Request body queue unavailable\n");
             return;
         }
@@ -1846,7 +1887,7 @@ static int h2_on_frame_recv(nghttp2_session *session,
             }
             if (!status) status = frontend.options.admit(&stream->request,
                 stream->authority, front->peer_ip, &rate_class, &proved,
-                &crawler, &bing_claim);
+                &crawler, &bing_claim, &stream->admission);
             if (status) {
                 h2_request_failure(stream, status,
                     status == 429 ? "Rate limit exceeded\n" :
@@ -1857,6 +1898,7 @@ static int h2_on_frame_recv(nghttp2_session *session,
                 ankah_host *host = &frontend.options.hosts[stream->host_index];
                 ankah_upstream_policy *policy = ankah_host_policy(host, stream->route_id);
                 if ((!host->routes[stream->route_id].challenge || proved) && policy->active >= policy->concurrency) {
+                    stream->admission.reason = ANKAH_ADMISSION_UPSTREAM_POLICY_CONCURRENCY;
                     h2_request_failure(stream, 503, "Route capacity reached\n");
                     return 0;
                 }
@@ -1866,6 +1908,7 @@ static int h2_on_frame_recv(nghttp2_session *session,
                 }
             }
             if ((crawler || bing_claim) && ankah_crawler_acquire() != 0) {
+                stream->admission.reason = ANKAH_ADMISSION_CRAWLER_CONCURRENCY;
                 h2_request_failure(stream, 429, "Crawler concurrency exceeded\n");
                 return 0;
             }
@@ -1877,6 +1920,7 @@ static int h2_on_frame_recv(nghttp2_session *session,
                 ankah_stats_add(ANKAH_STAT_requests, 1);
                 ankah_stats_add(ANKAH_STAT_responses_5xx, 1);
                 ankah_stats_add(ANKAH_STAT_anonymous_connection_rejected, 1);
+                stream->admission.reason = ANKAH_ADMISSION_ANONYMOUS_CONNECTION_CAPACITY;
                 h2_request_failure(stream, 503,
                                    "Anonymous connection capacity reached\n");
                 return 0;
@@ -1906,8 +1950,10 @@ static int h2_on_frame_recv(nghttp2_session *session,
             request_end) h2_dispatch(stream);
     } else if (request_end && !stream->has_content_length) h2_dispatch(stream);
     if (request_end && stream->chunked_bridge && !stream->request_stopped &&
-        h2_enqueue_upload(stream, NULL, 0, 1))
+        h2_enqueue_upload(stream, NULL, 0, 1)) {
+        stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
         h2_request_failure(stream, 503, "Request body queue unavailable\n");
+    }
     return 0;
 }
 
@@ -1938,6 +1984,7 @@ static int h2_on_data(nghttp2_session *session, uint8_t flags, int32_t stream_id
         }
         if (h2_enqueue_upload(stream, data, size, 0)) {
             nghttp2_session_consume_connection(front->h2, size);
+            stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
             h2_request_failure(stream, 503, "Request body queue unavailable\n");
             return 0;
         }
@@ -1956,6 +2003,7 @@ static int h2_on_data(nghttp2_session *session, uint8_t flags, int32_t stream_id
     }
     if (size > H2_MAX_BODY_TOTAL - front->h2_body_total) {
         nghttp2_session_consume_connection(front->h2, size);
+        stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
         h2_request_failure(stream, 503, "Request body buffer unavailable\n");
         return 0;
     }
@@ -1965,6 +2013,7 @@ static int h2_on_data(nghttp2_session *session, uint8_t flags, int32_t stream_id
         replacement = realloc(stream->body, capacity);
         if (!replacement) {
             nghttp2_session_consume_connection(front->h2, size);
+            stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
             h2_request_failure(stream, 503, "Request body buffer unavailable\n");
             return 0;
         }
@@ -1973,6 +2022,7 @@ static int h2_on_data(nghttp2_session *session, uint8_t flags, int32_t stream_id
     }
     if (ankah_queue_reserve(0, size)) {
         nghttp2_session_consume_connection(front->h2, size);
+        stream->admission.reason = ANKAH_ADMISSION_SHARED_QUEUE_CAPACITY;
         h2_request_failure(stream, 503, "Request body queue unavailable\n");
         return 0;
     }
@@ -2285,6 +2335,14 @@ void ankah_frontend_force_close(void) {
     }
 }
 
+void ankah_admission_socket(uv_tcp_t *socket, ankah_admission_reason reason, const char *protocol) {
+    ankah_admission_result result = {0};
+    result.reason = reason;
+    result.rate_class = -1;
+    (void)peer_text(socket, result.ip, sizeof(result.ip));
+    ankah_admission_record(&result, 0, protocol);
+}
+
 void ankah_frontend_accept(uv_stream_t *server, int status) {
     front_connection *front;
     int result;
@@ -2296,7 +2354,9 @@ void ankah_frontend_accept(uv_stream_t *server, int status) {
         if (frontend.pending_connections >= FRONT_PENDING_CONNECTIONS)
             ankah_stats_add(ANKAH_STAT_pending_connection_refused, 1);
         if (discard && uv_tcp_init(frontend.options.loop, discard) == 0) {
-            uv_accept(server, (uv_stream_t *)discard);
+            if (uv_accept(server, (uv_stream_t *)discard) == 0)
+                ankah_admission_socket(discard, frontend.pending_connections >= FRONT_PENDING_CONNECTIONS ?
+                    ANKAH_ADMISSION_PENDING_HEADER_CAPACITY : ANKAH_ADMISSION_CONNECTION_CAPACITY, "tls");
             uv_close((uv_handle_t *)discard, on_discard_closed);
         } else free(discard);
         return;

@@ -150,27 +150,28 @@ ankah_session *ankah_session_accept_solved(const char *id, uint64_t now,
     return session;
 }
 
-ankah_session *ankah_session_new_with_proof(const unsigned char secret[ANKAH_SECRET_SIZE],
+ankah_session *ankah_session_new_diagnosed(const unsigned char secret[ANKAH_SECRET_SIZE],
                                             const char *host, uint64_t now,
                                             const ankah_request *request,
-                                            const char *peer_ip, int proved) {
+                                            const char *peer_ip, int proved, ankah_admission_reason *reason) {
     ankah_session *session = NULL;
     size_t i, body_size = 0;
     size_t anonymous_unsolved = 0, anonymous_for_ip = 0;
     int is_post;
+    *reason = ANKAH_ADMISSION_SESSION_ALLOCATION;
     if (!request || !host || !*host || strlen(host) >= sizeof(session->host) || !peer_ip) return NULL;
     is_post = strcmp(request->method, "POST") == 0;
     if (is_post) {
         body_size = request->content_length;
         if (body_size > ANKAH_POST_REPLAY_MAX ||
             body_size + sizeof(ankah_request) > MAX_PENDING_BYTES - pending_bytes)
-            return NULL;
+            { *reason = ANKAH_ADMISSION_SESSION_SAVED_BODY_MEMORY; return NULL; }
     }
     for (i = 0; i < MAX_SESSIONS; ++i) {
         expire(&sessions[i], now);
         if (!sessions[i].active && !session) session = &sessions[i];
     }
-    if (!session) return NULL;
+    if (!session) { *reason = ANKAH_ADMISSION_SESSION_TOTAL; return NULL; }
     if (!proved) {
         for (i = 0; i < MAX_SESSIONS; ++i) {
             ankah_session *candidate = &sessions[i];
@@ -179,8 +180,12 @@ ankah_session *ankah_session_new_with_proof(const unsigned char secret[ANKAH_SEC
             ++anonymous_unsolved;
             if (strcmp(candidate->peer_ip, peer_ip) == 0) ++anonymous_for_ip;
         }
-        if (anonymous_unsolved >= MAX_ANONYMOUS_UNSOLVED ||
-            anonymous_for_ip >= MAX_ANONYMOUS_UNSOLVED_PER_IP) return NULL;
+        if (anonymous_for_ip >= MAX_ANONYMOUS_UNSOLVED_PER_IP) {
+            *reason = ANKAH_ADMISSION_SESSION_PER_IP; return NULL;
+        }
+        if (anonymous_unsolved >= MAX_ANONYMOUS_UNSOLVED) {
+            *reason = ANKAH_ADMISSION_SESSION_ANONYMOUS_TOTAL; return NULL;
+        }
     }
     memset(session, 0, sizeof(*session));
     strcpy(session->host, host);
@@ -224,7 +229,16 @@ ankah_session *ankah_session_new_with_proof(const unsigned char secret[ANKAH_SEC
     }
     session->active = 1;
     ++mutation;
+    *reason = ANKAH_ADMISSION_NONE;
     return session;
+}
+
+ankah_session *ankah_session_new_with_proof(const unsigned char secret[ANKAH_SECRET_SIZE],
+                                            const char *host, uint64_t now,
+                                            const ankah_request *request,
+                                            const char *peer_ip, int proved) {
+    ankah_admission_reason reason;
+    return ankah_session_new_diagnosed(secret, host, now, request, peer_ip, proved, &reason);
 }
 
 ankah_session *ankah_session_new(const unsigned char secret[ANKAH_SECRET_SIZE],

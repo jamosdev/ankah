@@ -2,10 +2,8 @@ ARG ANKAH_PROTOCOL_SOURCE_HASH=unverified
 
 FROM python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2 AS native-build
 
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-       build-essential ca-certificates cmake git gperf \
-    && rm -rf /var/lib/apt/lists/*
+COPY scripts/apt-install-bounded.sh /tmp/apt-install-bounded.sh
+RUN sh /tmp/apt-install-bounded.sh build-essential ca-certificates cmake git gperf
 WORKDIR /source
 COPY . .
 RUN cmake -S . -B /build -DANKAH_BUNDLED_RUNTIME_DEPS=ON -DANKAH_WASM_SOLVER=OFF \

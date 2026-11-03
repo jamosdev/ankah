@@ -3,6 +3,7 @@
 
 #include "ankah/http.h"
 #include "ankah/pow.h"
+#include "ankah/admission.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -42,6 +43,10 @@ typedef struct {
 ankah_session *ankah_session_new(const unsigned char secret[ANKAH_SECRET_SIZE],
                                  const char *host, uint64_t now,
                                  const ankah_request *request, const char *peer_ip);
+ankah_session *ankah_session_new_diagnosed(const unsigned char secret[ANKAH_SECRET_SIZE],
+                                            const char *host, uint64_t now,
+                                            const ankah_request *request,
+                                            const char *peer_ip, int proved, ankah_admission_reason *reason);
 ankah_session *ankah_session_new_with_proof(const unsigned char secret[ANKAH_SECRET_SIZE],
                                             const char *host, uint64_t now,
                                             const ankah_request *request,

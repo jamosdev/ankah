@@ -6,6 +6,7 @@
 #include <uv.h>
 #include "ankah/http.h"
 #include "ankah/host.h"
+#include "ankah/admission.h"
 
 #define ANKAH_FRONTEND_MAX_CONNECTIONS 256
 
@@ -21,10 +22,12 @@ typedef struct {
     int http3_port;
     int (*admit)(const ankah_request *request, const char *host,
                  const char *direct_peer, int *rate_class, int *proved,
-                 int *crawler, int *bing_claim);
+                 int *crawler, int *bing_claim, ankah_admission_result *result);
     void (*drained)(void *data);
     void *drained_data;
 } ankah_frontend_options;
+
+void ankah_admission_socket(uv_tcp_t *socket, ankah_admission_reason reason, const char *protocol);
 
 void ankah_frontend_response_deadline(unsigned int bridge_port, uint64_t deadline_ns);
 

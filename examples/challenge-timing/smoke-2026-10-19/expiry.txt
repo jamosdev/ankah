@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /home/james/jlmg/services/ankah/build-access-release
+Test project /home/james/jlmg/services/ankah/build-access-release
+    Start 2: pow
+1/1 Test #2: pow ..............................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec

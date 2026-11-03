@@ -38,3 +38,21 @@ int ankah_rate_allow(rate_limit *limit, const char *ip, uint64_t now,
     bucket->tokens -= 1.0;
     return 0;
 }
+
+const char *const ankah_rate_names[RATE_SETTINGS] = {
+    "rate-anonymous-global-burst",
+    "rate-anonymous-global-rps",
+    "rate-anonymous-client-burst",
+    "rate-anonymous-client-rps",
+    "rate-protected-global-burst",
+    "rate-protected-global-rps",
+    "rate-protected-client-burst",
+    "rate-protected-client-rps",
+    "rate-crawler-global-burst",
+    "rate-crawler-global-rps",
+    "rate-crawler-client-burst",
+    "rate-crawler-client-rps",
+};
+const unsigned int ankah_rate_defaults[RATE_SETTINGS] = {
+    200, 100, 40, 20, 1000, 500, 200, 100, 10, 2, 10, 2
+};

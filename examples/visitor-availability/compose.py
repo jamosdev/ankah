@@ -30,7 +30,8 @@ def topology(arm):
     for role, ip in (("visitors", "21"), ("attacker", "20")):
         services[role] = {
             "image": "ankah-availability-clients:local",
-            "build": {"context": str(HERE), "dockerfile": "Dockerfile.clients"},
+            "build": {"context": str(HERE), "dockerfile": "Dockerfile.clients",
+                      "additional_contexts": {"ankah_scripts": str(ROOT / "scripts")}},
             "init": True, "command": ["sleep", "infinity"],
             "cpus": "2.0", "mem_limit": "2g", "shm_size": "1g",
             "extra_hosts": ["ankah.test:172.30.0.11"],
@@ -69,7 +70,9 @@ def topology(arm):
             "healthcheck": {"test": ["CMD-SHELL", "mysql -udots -pdots-demo-only -h127.0.0.1 -e 'SELECT id FROM dots.blocker' >/dev/null 2>&1"],
                             "interval": "2s", "timeout": "3s", "retries": 90}}
         services["edge"] = {"image": "ankah-availability-edge:local",
-            "build": {"context": str(DEMO / "edge")}, "cap_add": ["NET_ADMIN"],
+            "build": {"context": str(DEMO / "edge"),
+                      "additional_contexts": {"ankah_scripts": str(ROOT / "scripts")}},
+            "cap_add": ["NET_ADMIN"],
             "cpus": "2.0", "mem_limit": "256m",
             "command": ["--ankah-upstream", "http://ankah:80"],
             "volumes": ["credentials:/run/demo-certs:ro"],

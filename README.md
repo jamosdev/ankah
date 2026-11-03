@@ -350,6 +350,15 @@ commit, build configuration, executable hash, and response diagnostics. A
 later pass or an identical executable does not identify which host difference
 affected timing without measurements.
 
+Install Debian packages in CI jobs and their images with
+`scripts/apt-install-bounded.sh`. It limits each download phase in wall-clock
+time and retries it a bounded number of times, because apt's own timeout did
+not end a stalled mirror connection. An image whose build context does not
+contain `scripts/` receives it as the named build context `ankah_scripts`
+(`additional_contexts` in compose, `--build-context` for `docker build`). Each
+Docker CI job carries a `timeout` of about 2.5 times its slowest healthy run,
+so a stall fails in minutes instead of at the one-hour project limit.
+
 ## Local example
 
 Create a private 32-byte secret as 64 lowercase hexadecimal characters:
@@ -725,3 +734,6 @@ go-dots is distributed under the Apache 2.0 license:
 
 Additional exact-route TLS hosts, per-host certificates, Unix upstreams and
 streaming limits are described in [virtual hosts](docs/virtual-hosts.md).
+
+See [admission diagnostics and integration recipes](docs/admission.md) for bounded startup
+rate settings, rejection causes, policy isolation and verification commands.

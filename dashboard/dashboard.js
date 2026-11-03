@@ -19,6 +19,32 @@
       return String(values[index]);
     });
   };
+  const ADMISSION_LABELS = {
+    anonymous_client_rate: text("admission_anonymous_client_rate"),
+    anonymous_global_rate: text("admission_anonymous_global_rate"),
+    protected_client_rate: text("admission_protected_client_rate"),
+    protected_global_rate: text("admission_protected_global_rate"),
+    crawler_client_rate: text("admission_crawler_client_rate"),
+    crawler_global_rate: text("admission_crawler_global_rate"),
+    crawler_concurrency: text("admission_crawler_concurrency"),
+    connection_capacity: text("admission_connection_capacity"),
+    pending_header_capacity: text("admission_pending_header_capacity"),
+    anonymous_connection_capacity: text("admission_anonymous_connection_capacity"),
+    upstream_policy_concurrency: text("admission_upstream_policy_concurrency"),
+    shared_queue_capacity: text("admission_shared_queue_capacity"),
+    temporary_abuse_block: text("admission_temporary_abuse_block"),
+    session_per_ip: text("admission_session_per_ip"),
+    session_anonymous_total: text("admission_session_anonymous_total"),
+    session_total: text("admission_session_total"),
+    session_saved_body_memory: text("admission_session_saved_body_memory"),
+    session_allocation: text("admission_session_allocation"),
+  };
+  const ADMISSION_ACTIONS = {
+    admission_rate_action: text("admission_rate_action"),
+    admission_capacity_action: text("admission_capacity_action"),
+    admission_abuse_action: text("admission_abuse_action"),
+    admission_allocation_action: text("admission_allocation_action"),
+  };
   const RANGES = {
     live: { words: text("range_live_words"), note: text("range_live_note") },
     "24h": { unit: HOUR, count: 24, words: text("range_24h_words"),
@@ -313,7 +339,9 @@
     }
     state.polling = true;
     try {
-      ingest(await api("stats/live"));
+      const [live, admission] = await Promise.all([api("stats/live"), api("stats/admission")]);
+      ingest(live);
+      state.admission = admission;
       if (state.disabled) {
         state.polling = false;
         return;
@@ -621,6 +649,7 @@
     renderThrottle(shown, band);
     renderHeatmap();
     renderOpenConnections();
+    renderAdmission();
     const live = state.live;
     $("epoch-note").textContent = text("statistics_since",
       dateFormat(new Date(live.epoch * 1000)), age((live.now - live.epoch) * 1000));
@@ -1215,6 +1244,66 @@
     const groups = ip.split(":").filter(Boolean);
     return `${groups.slice(0, 2).join(":")}:x::`;
   }
+
+  function admissionRow(parent, values) {
+    const row = document.createElement("tr");
+    for (const value of values) {
+      const cell = document.createElement("td");
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    }
+    parent.appendChild(row);
+  }
+
+  function renderAdmission() {
+    const data = state.admission;
+    if (!data) return;
+    $("admission-since").textContent = text("admission_since",
+      dateFormat(new Date(data.collection_started * 1000)), count(data.overwritten));
+    const limits = $("admission-limits");
+    limits.replaceChildren();
+    for (const [name, setting] of Object.entries(data.limits))
+      admissionRow(limits, [name, setting.value, `${setting.min}..${setting.max}`]);
+    const policies = $("admission-policies");
+    policies.replaceChildren();
+    for (const policy of data.policies) {
+      const line = document.createElement("p");
+      line.textContent = `${policy.host} / ${policy.policy}: ${policy.active} / ${policy.limit}`;
+      policies.appendChild(line);
+    }
+    const reasons = $("admission-reasons");
+    reasons.replaceChildren();
+    const filter = $("admission-reason-filter");
+    if (filter.options.length === 1) for (const reason of Object.keys(data.counters)) {
+      const option = document.createElement("option");
+      option.value = reason;
+      option.textContent = ADMISSION_LABELS[reason];
+      filter.appendChild(option);
+    }
+    for (const [reason, total] of Object.entries(data.counters)) {
+      const rate = reason.match(/^(anonymous|protected|crawler)_(client|global)_rate$/);
+      let setting = reason;
+      let action = "admission_capacity_action";
+      if (rate) {
+        setting = `rate-${rate[1]}-${rate[2]}-{burst|rps}`;
+        action = "admission_rate_action";
+      } else if (reason === "temporary_abuse_block") action = "admission_abuse_action";
+      else if (reason === "session_allocation") action = "admission_allocation_action";
+      admissionRow(reasons, [ADMISSION_LABELS[reason], count(total), setting, ADMISSION_ACTIONS[action]]);
+    }
+    const events = $("admission-events");
+    events.replaceChildren();
+    const client = $("admission-client-filter").value.trim().toLowerCase();
+    for (const event of data.events) {
+      if (filter.value && event.reason !== filter.value) continue;
+      if (client && !masked(event.ip).toLowerCase().includes(client)) continue;
+      admissionRow(events, [event.sequence, clockFormat(new Date(event.timestamp * 1000)),
+        ADMISSION_LABELS[event.reason], event.status ?? "", event.protocol, event.rate_class,
+        masked(event.ip), event.host, event.route, event.policy]);
+    }
+  }
+  $("admission-reason-filter").addEventListener("change", renderAdmission);
+  $("admission-client-filter").addEventListener("input", renderAdmission);
 
   function renderOpenConnections() {
     const body = $("connections-body");

@@ -8,6 +8,43 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void check_admission_reasons(void) {
+    unsigned char secret[ANKAH_SECRET_SIZE] = {0};
+    ankah_request request = {0};
+    ankah_admission_reason reason;
+    ankah_session *session;
+    uint64_t now = 1800000000;
+    unsigned int i;
+    char ip[64];
+    strcpy(request.method, "GET");
+    strcpy(request.target, "/");
+    for (i = 0; i < 64; ++i) {
+        assert(ankah_session_new_diagnosed(secret, "localhost", now, &request, "192.0.2.1", 0, &reason));
+        assert(reason == ANKAH_ADMISSION_NONE);
+    }
+    assert(!ankah_session_new_diagnosed(secret, "localhost", now, &request, "192.0.2.1", 0, &reason));
+    assert(reason == ANKAH_ADMISSION_SESSION_PER_IP);
+    for (i = 64; i < 3072; ++i) {
+        snprintf(ip, sizeof(ip), "client-%u", i);
+        assert(ankah_session_new_diagnosed(secret, "localhost", now, &request, ip, 0, &reason));
+    }
+    assert(!ankah_session_new_diagnosed(secret, "localhost", now, &request, "other", 0, &reason));
+    assert(reason == ANKAH_ADMISSION_SESSION_ANONYMOUS_TOTAL);
+    for (i = 3072; i < 4096; ++i)
+        assert(ankah_session_new_diagnosed(secret, "localhost", now, &request, "proved", 1, &reason));
+    assert(!ankah_session_new_diagnosed(secret, "localhost", now, &request, "proved", 1, &reason));
+    assert(reason == ANKAH_ADMISSION_SESSION_TOTAL);
+    now += 301; /* Expire every prior scenario at a fixed timestamp. */
+    strcpy(request.method, "POST");
+    request.content_length = ANKAH_POST_REPLAY_MAX;
+    for (i = 0; i < 64; ++i) {
+        session = ankah_session_new_diagnosed(secret, "localhost", now, &request, "proved", 1, &reason);
+        if (!session) break;
+    }
+    assert(i > 0 && i < 64 && reason == ANKAH_ADMISSION_SESSION_SAVED_BODY_MEMORY);
+    { ankah_session_totals totals; ankah_session_count(now + 301, &totals); assert(totals.active == 0); }
+}
+
 int main(void) {
     unsigned char secret[ANKAH_SECRET_SIZE] = {0};
     ankah_request request = {0};
@@ -151,5 +188,6 @@ int main(void) {
         remove("ankah-session-test.1");
         remove("ankah-session-test.journal");
     }
+    check_admission_reasons();
     return 0;
 }

@@ -1,0 +1,1398 @@
+[
+  {
+    "cpu": 1,
+    "mode": "wasm-worker",
+    "trial": 0,
+    "success": true,
+    "port": 59993,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337207,
+        "difficulty": 18,
+        "browser_ms": 93,
+        "at_ms": 3234261315.804211
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 211.80000019073486,
+        "at_ms": 3234261431.719865
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 400.5,
+        "at_ms": 3234261619.343825
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 400157,
+        "browser_ms": 1102.5,
+        "at_ms": 3234262322.090337
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 1102.8000001907349,
+        "at_ms": 3234262404.097056
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337207635,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.6349999904632568,
+    "accepted_proof_ms": 1143.331422328949,
+    "continuation_status": 200,
+    "continuation_ms": 1147.8708500862122,
+    "challenge_age_at_acceptance_s": 1.7783314127922059,
+    "fixture": {
+      "port": 59993,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "wasm-worker",
+    "trial": 1,
+    "success": true,
+    "port": 52597,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337212,
+        "difficulty": 18,
+        "browser_ms": 142.2999997138977,
+        "at_ms": 3234265980.648448
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 292.5,
+        "at_ms": 3234266117.611659
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 567.1999998092651,
+        "at_ms": 3234266390.67907
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 24245,
+        "browser_ms": 860.8999996185303,
+        "at_ms": 3234266684.449689
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 861.3999996185303,
+        "at_ms": 3234266689.364784
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337212289,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.2890000343322754,
+    "accepted_proof_ms": 772.1990189552307,
+    "continuation_status": 200,
+    "continuation_ms": 858.4760828018188,
+    "challenge_age_at_acceptance_s": 1.0611990532875062,
+    "fixture": {
+      "port": 52597,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "webcrypto",
+    "trial": 0,
+    "success": true,
+    "port": 60065,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337217,
+        "difficulty": 18,
+        "browser_ms": 95.09999990463257,
+        "at_ms": 3234271577.445147
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 216.30000019073486,
+        "at_ms": 3234271692.56233
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337217895,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.8949999809265137,
+    "accepted_proof_ms": 8334.14139175415,
+    "continuation_status": 200,
+    "continuation_ms": 8354.214097976685,
+    "challenge_age_at_acceptance_s": 9.229141372680663,
+    "fixture": {
+      "port": 60065,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "webcrypto",
+    "trial": 1,
+    "success": true,
+    "port": 32895,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337230,
+        "difficulty": 18,
+        "browser_ms": 167,
+        "at_ms": 3234284042.039987
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 364.90000009536743,
+        "at_ms": 3234284234.150367
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337230358,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.3580000400543213,
+    "accepted_proof_ms": 1939.1276183128357,
+    "continuation_status": 200,
+    "continuation_ms": 2030.2194900512695,
+    "challenge_age_at_acceptance_s": 2.297127658367157,
+    "fixture": {
+      "port": 32895,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "worker-unavailable",
+    "trial": 0,
+    "success": true,
+    "port": 60131,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337236,
+        "difficulty": 18,
+        "browser_ms": 107.2000002861023,
+        "at_ms": 3234290005.858961
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 306.90000009536743,
+        "at_ms": 3234290200.676161
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337236333,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.33299994468688965,
+    "accepted_proof_ms": 4640.542816162109,
+    "continuation_status": 200,
+    "continuation_ms": 4720.890828132629,
+    "challenge_age_at_acceptance_s": 4.973542760848999,
+    "fixture": {
+      "port": 60131,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "worker-unavailable",
+    "trial": 1,
+    "success": true,
+    "port": 33477,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337245,
+        "difficulty": 18,
+        "browser_ms": 91.40000009536743,
+        "at_ms": 3234299010.153071
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 206.09999990463257,
+        "at_ms": 3234299119.860916
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337245328,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.3280000686645508,
+    "accepted_proof_ms": 2926.8890290260315,
+    "continuation_status": 200,
+    "continuation_ms": 2936.81197309494,
+    "challenge_age_at_acceptance_s": 3.254889097690582,
+    "fixture": {
+      "port": 33477,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "missing-webassembly",
+    "trial": 0,
+    "success": true,
+    "port": 55941,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337252,
+        "difficulty": 18,
+        "browser_ms": 106.7999997138977,
+        "at_ms": 3234306696.191877
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 284.2999997138977,
+        "at_ms": 3234306863.099798
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337253012,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 1.0120000839233398,
+    "accepted_proof_ms": 553.6936330795288,
+    "continuation_status": 200,
+    "continuation_ms": 861.4967012405396,
+    "challenge_age_at_acceptance_s": 1.5656937170028686,
+    "fixture": {
+      "port": 55941,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "missing-webassembly",
+    "trial": 1,
+    "success": true,
+    "port": 54387,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337257,
+        "difficulty": 18,
+        "browser_ms": 126.19999980926514,
+        "at_ms": 3234311286.159751
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 190.59999990463257,
+        "at_ms": 3234311346.614039
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337257604,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.6040000915527344,
+    "accepted_proof_ms": 598.4933929443359,
+    "continuation_status": 200,
+    "continuation_ms": 685.040744304657,
+    "challenge_age_at_acceptance_s": 1.2024934844970703,
+    "fixture": {
+      "port": 54387,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "worker-startup-timeout",
+    "trial": 0,
+    "success": true,
+    "port": 51147,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337262,
+        "difficulty": 18,
+        "browser_ms": 110.40000009536743,
+        "at_ms": 3234316039.203983
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 311.40000009536743,
+        "at_ms": 3234316236.307159
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 5313.599999904633,
+        "at_ms": 3234321235.261095
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 5314.400000095367,
+        "at_ms": 3234321242.1478
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337262354,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.3540000915527344,
+    "accepted_proof_ms": 12438.89612197876,
+    "continuation_status": 200,
+    "continuation_ms": 12532.472410202026,
+    "challenge_age_at_acceptance_s": 12.792896213531494,
+    "worker_startup_wait_ms": 5002.199999809265,
+    "fixture": {
+      "port": 51147,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "worker-startup-timeout",
+    "trial": 1,
+    "success": true,
+    "port": 49645,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337278,
+        "difficulty": 18,
+        "browser_ms": 130.09999990463257,
+        "at_ms": 3234332184.143172
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 323.8999996185303,
+        "at_ms": 3234332328.168744
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 5333.799999713898,
+        "at_ms": 3234337334.27984
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 5334.5,
+        "at_ms": 3234337339.623102
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "challenge_received_wall_ms": 1792337278454,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.45399999618530273,
+    "accepted_proof_ms": 7704.8809270858765,
+    "continuation_status": 200,
+    "continuation_ms": 7794.067093849182,
+    "challenge_age_at_acceptance_s": 8.15888092327118,
+    "worker_startup_wait_ms": 5009.900000095367,
+    "fixture": {
+      "port": 49645,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 0.25,
+    "mode": "wasm-worker",
+    "trial": 0,
+    "success": true,
+    "port": 56079,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337298,
+        "difficulty": 18,
+        "browser_ms": 501.5,
+        "at_ms": 3234352251.771205
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 1308.7999997138977,
+        "at_ms": 3234353048.089143
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 2103.699999809265,
+        "at_ms": 3234353753.858597
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 103839,
+        "browser_ms": 3502.0999999046326,
+        "at_ms": 3234355152.739428
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 3502.3999996185303,
+        "at_ms": 3234355250.227503
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337298311,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.31100010871887207,
+    "accepted_proof_ms": 3399.992365837097,
+    "continuation_status": 200,
+    "continuation_ms": 3603.4957008361816,
+    "challenge_age_at_acceptance_s": 3.7109924745559693,
+    "fixture": {
+      "port": 56079,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "wasm-worker",
+    "trial": 1,
+    "success": true,
+    "port": 45273,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337312,
+        "difficulty": 18,
+        "browser_ms": 500.80000019073486,
+        "at_ms": 3234366247.738044
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 1303.8000001907349,
+        "at_ms": 3234366950.870941
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 2006.9000000953674,
+        "at_ms": 3234367652.789998
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 65366,
+        "browser_ms": 3203.4000000953674,
+        "at_ms": 3234368849.648692
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 3203.7000002861023,
+        "at_ms": 3234368948.539082
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337312211,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.2109999656677246,
+    "accepted_proof_ms": 3296.4355821609497,
+    "continuation_status": 200,
+    "continuation_ms": 3396.770451068878,
+    "challenge_age_at_acceptance_s": 3.5074355478286745,
+    "fixture": {
+      "port": 45273,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "webcrypto",
+    "trial": 0,
+    "success": true,
+    "port": 57655,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337326,
+        "difficulty": 18,
+        "browser_ms": 484.59999990463257,
+        "at_ms": 3234380195.574549
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1599.5,
+        "at_ms": 3234381291.927071
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337326353,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.3529999256134033,
+    "accepted_proof_ms": 46601.17454910278,
+    "continuation_status": 200,
+    "continuation_ms": 47105.30933904648,
+    "challenge_age_at_acceptance_s": 46.95417447471619,
+    "fixture": {
+      "port": 57655,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "webcrypto",
+    "trial": 1,
+    "success": true,
+    "port": 35869,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337385,
+        "difficulty": 18,
+        "browser_ms": 399,
+        "at_ms": 3234439201.327725
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1204,
+        "at_ms": 3234439909.363635
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337385265,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.2650001049041748,
+    "accepted_proof_ms": 32898.2601518631,
+    "continuation_status": 200,
+    "continuation_ms": 33299.06462574005,
+    "challenge_age_at_acceptance_s": 33.16326025676727,
+    "fixture": {
+      "port": 35869,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "worker-unavailable",
+    "trial": 0,
+    "success": true,
+    "port": 54881,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337430,
+        "difficulty": 18,
+        "browser_ms": 493.59999990463257,
+        "at_ms": 3234484395.783675
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1398.8000001907349,
+        "at_ms": 3234485105.146705
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337430359,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.35899996757507324,
+    "accepted_proof_ms": 2201.2159218788147,
+    "continuation_status": 200,
+    "continuation_ms": 2305.1595330238342,
+    "challenge_age_at_acceptance_s": 2.560215889453888,
+    "fixture": {
+      "port": 54881,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "worker-unavailable",
+    "trial": 1,
+    "success": true,
+    "port": 50299,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337444,
+        "difficulty": 18,
+        "browser_ms": 499.09999990463257,
+        "at_ms": 3234498866.403336
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1193.2000002861023,
+        "at_ms": 3234499365.763466
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337444925,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.9249999523162842,
+    "accepted_proof_ms": 24498.018355846405,
+    "continuation_status": 200,
+    "continuation_ms": 24700.379540920258,
+    "challenge_age_at_acceptance_s": 25.42301830816269,
+    "fixture": {
+      "port": 50299,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "missing-webassembly",
+    "trial": 0,
+    "success": true,
+    "port": 39195,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337479,
+        "difficulty": 18,
+        "browser_ms": 487.1000003814697,
+        "at_ms": 3234533881.191525
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1288.8000001907349,
+        "at_ms": 3234534586.820824
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337479879,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.8789999485015869,
+    "accepted_proof_ms": 14870.437210083008,
+    "continuation_status": 200,
+    "continuation_ms": 15164.193055152893,
+    "challenge_age_at_acceptance_s": 15.749437158584595,
+    "fixture": {
+      "port": 39195,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "missing-webassembly",
+    "trial": 1,
+    "success": true,
+    "port": 46131,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337506,
+        "difficulty": 18,
+        "browser_ms": 496.90000009536743,
+        "at_ms": 3234560135.590597
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 1409.5999999046326,
+        "at_ms": 3234560931.239097
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337506195,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.19499993324279785,
+    "accepted_proof_ms": 31302.979911327362,
+    "continuation_status": 200,
+    "continuation_ms": 31701.140511989594,
+    "challenge_age_at_acceptance_s": 31.49797984457016,
+    "fixture": {
+      "port": 46131,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "worker-startup-timeout",
+    "trial": 0,
+    "success": true,
+    "port": 44665,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337549,
+        "difficulty": 18,
+        "browser_ms": 306.80000019073486,
+        "at_ms": 3234603945.25999
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 1098.9000000953674,
+        "at_ms": 3234604554.406965
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 6103.400000095367,
+        "at_ms": 3234609645.236653
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 6103.800000190735,
+        "at_ms": 3234609649.44673
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337550010,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 1.0099999904632568,
+    "accepted_proof_ms": 10299.336941719055,
+    "continuation_status": 200,
+    "continuation_ms": 10998.93548297882,
+    "challenge_age_at_acceptance_s": 11.309336932182312,
+    "worker_startup_wait_ms": 5004.5,
+    "fixture": {
+      "port": 44665,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 0.25,
+    "mode": "worker-startup-timeout",
+    "trial": 1,
+    "success": true,
+    "port": 34607,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337571,
+        "difficulty": 18,
+        "browser_ms": 404.2000002861023,
+        "at_ms": 3234625731.790235
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 1306.5,
+        "at_ms": 3234626343.702911
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 6505.200000286102,
+        "at_ms": 3234631539.056086
+      },
+      {
+        "type": "webcrypto-started",
+        "browser_ms": 6506,
+        "at_ms": 3234631632.479343
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337571694,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.6940000057220459,
+    "accepted_proof_ms": 9201.006817817688,
+    "continuation_status": 200,
+    "continuation_ms": 9600.107360839844,
+    "challenge_age_at_acceptance_s": 9.895006823539735,
+    "worker_startup_wait_ms": 5198.700000286102,
+    "fixture": {
+      "port": 34607,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  },
+  {
+    "cpu": 1,
+    "mode": "stale-proof",
+    "trial": 0,
+    "success": true,
+    "port": 57629,
+    "timeout_ms": 310000,
+    "stale": {
+      "challenge": "01010101010101010101010101010101.1792336984.18.45ccb88ebddd18cc5a9d4e048b640c28d0cb945a2a215232316422058315bbaa",
+      "answer": 453051
+    },
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337587,
+        "difficulty": 18,
+        "browser_ms": 95.2000002861023,
+        "at_ms": 3234640942.809504
+      },
+      {
+        "type": "challenge-issued",
+        "issued": 1792337587,
+        "difficulty": 18,
+        "browser_ms": 93.59999990463257,
+        "at_ms": 3234641142.931477
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 210.69999980926514,
+        "at_ms": 3234641259.301758
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 394.59999990463257,
+        "at_ms": 3234641441.47907
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 177204,
+        "browser_ms": 909.7999997138977,
+        "at_ms": 3234641957.241938
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 910.1999998092651,
+        "at_ms": 3234641962.230729
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.4930000305175781,
+    "stale_status": 403,
+    "challenge_received_wall_ms": 1792337587493,
+    "accepted_proof_ms": 900.3323640823364,
+    "continuation_status": 200,
+    "continuation_ms": 913.502986907959,
+    "challenge_age_at_acceptance_s": 1.3933323945999145,
+    "fixture": {
+      "port": 57629,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  },
+  {
+    "cpu": 1,
+    "mode": "stale-proof",
+    "trial": 1,
+    "success": true,
+    "port": 41065,
+    "timeout_ms": 310000,
+    "stale": {
+      "challenge": "01010101010101010101010101010101.1792336991.18.49dd0f7148359dc0c45fc9fd5346a15b45ede8e8623dae2e6eeaf499cb5db73a",
+      "answer": 453051
+    },
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337594,
+        "difficulty": 18,
+        "browser_ms": 178.19999980926514,
+        "at_ms": 3234647922.367462
+      },
+      {
+        "type": "challenge-issued",
+        "issued": 1792337594,
+        "difficulty": 18,
+        "browser_ms": 23.59999990463257,
+        "at_ms": 3234648278.498282
+      },
+      {
+        "type": "worker-created",
+        "browser_ms": 225.7999997138977,
+        "at_ms": 3234648414.393084
+      },
+      {
+        "type": "worker-ready",
+        "browser_ms": 501.7999997138977,
+        "at_ms": 3234648689.26594
+      },
+      {
+        "type": "worker-solution",
+        "guesses": 2018,
+        "browser_ms": 509.09999990463257,
+        "at_ms": 3234648696.0508
+      },
+      {
+        "type": "worker-terminated",
+        "browser_ms": 509.69999980926514,
+        "at_ms": 3234648776.499384
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "100000 100000",
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.556999921798706,
+    "stale_status": 403,
+    "challenge_received_wall_ms": 1792337594557,
+    "accepted_proof_ms": 590.3656129837036,
+    "continuation_status": 200,
+    "continuation_ms": 606.790060043335,
+    "challenge_age_at_acceptance_s": 1.1473655347824097,
+    "fixture": {
+      "port": 41065,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": false
+  }
+]

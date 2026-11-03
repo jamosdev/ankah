@@ -1,0 +1,70 @@
+{
+  "trial_directory": "0018-0.25-worker-startup-timeout-0",
+  "result": {
+    "cpu": 0.25,
+    "mode": "worker-startup-timeout",
+    "trial": 0,
+    "success": false,
+    "port": 37439,
+    "timeout_ms": 310000,
+    "accepted": true,
+    "continuation": true,
+    "errors": [],
+    "responses": [
+      {
+        "status": 428,
+        "path": "/",
+        "headers": {
+          "cache-control": "no-store",
+          "content-language": "en",
+          "content-length": "3479",
+          "content-security-policy": "default-src 'none'; img-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "no-referrer",
+          "vary": "Accept-Language",
+          "x-content-type-options": "nosniff"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "type": "challenge-issued",
+        "issued": 1792337094,
+        "difficulty": 18,
+        "at_ms": 3234148379.892663
+      },
+      {
+        "type": "worker-created",
+        "at_ms": 3234149080.238965
+      },
+      {
+        "type": "worker-terminated",
+        "at_ms": 3234153893.265208
+      },
+      {
+        "type": "webcrypto-started",
+        "at_ms": 3234153980.407901
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "cgroup_cpu_max": "25000 100000",
+    "challenge_received_wall_ms": 1792337094248,
+    "difficulty": 18,
+    "challenge_age_at_response_s": 0.247999906539917,
+    "accepted_proof_ms": 19897.80710697174,
+    "continuation_status": 200,
+    "continuation_ms": 20400.77173280716,
+    "challenge_age_at_acceptance_s": 20.145807013511657,
+    "worker_startup_wait_ms": 4813.026242733002,
+    "failure": "Error: Five-second worker startup timeout was not exercised",
+    "timeout": true,
+    "progress": "",
+    "final_url": "https://submit.test:37439/",
+    "fixture": {
+      "port": 37439,
+      "dashboard": false,
+      "executable_sha256": "828bb29b2eadaa683a076e3560cc092ceff7e534352ebaf305759f504bc3cddc"
+    },
+    "simulation": true
+  }
+}

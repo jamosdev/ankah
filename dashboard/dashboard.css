@@ -350,3 +350,8 @@ tbody tr:last-child td { border-bottom: none; }
 @media (prefers-reduced-motion: reduce) {
   .plot { transition: none; }
 }
+
+#admission-panel { margin-block: 1rem; }
+.table-scroll { overflow-x: auto; }
+#admission-panel td, #admission-panel th { padding: .5rem; text-align: start; vertical-align: top; }
+#admission-panel table { width: 100%; border-collapse: collapse; }

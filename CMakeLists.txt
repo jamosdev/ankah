@@ -277,7 +277,7 @@ else()
   find_library(LIBUV_LIBRARY uv REQUIRED)
   set(ANKAH_LIBUV ${LIBUV_LIBRARY})
 endif()
-add_executable(ankah src/main.c src/rate.c src/crawler.c src/static.c src/session.c src/files.c
+add_executable(ankah src/main.c src/admission.c src/rate.c src/crawler.c src/static.c src/session.c src/files.c
   src/disk_writer.c
   src/link.c
   src/proxy.c src/host.c src/frontend.c src/h3_frontend.cpp src/stats.c src/abuse_policy.c
@@ -351,6 +351,8 @@ endif()
 if(UNIX)
   target_compile_definitions(ankah-session PRIVATE _POSIX_C_SOURCE=200809L)
 endif()
+add_executable(ankah-admission-collection tests/admission_collection_test.c src/admission.c)
+target_include_directories(ankah-admission-collection PRIVATE include)
 add_executable(ankah-rate tests/rate_test.c src/rate.c)
 add_executable(ankah-png tests/png_optimizer_test.c)
 target_link_libraries(ankah-png PRIVATE ankah_png ankah_png_vendor)
@@ -374,7 +376,7 @@ if(NOT ANKAH_BUNDLED_RUNTIME_DEPS)
   target_include_directories(ankah-proxy PRIVATE ${LIBUV_INCLUDE_DIR})
 endif()
 target_link_libraries(ankah-proxy PRIVATE ${ANKAH_LIBUV} ankah_header_names)
-set(ANKAH_PROJECT_TARGETS ankah ankah-pow ankah-http ankah-session ankah-rate ankah-proxy
+set(ANKAH_PROJECT_TARGETS ankah ankah-admission-collection ankah-pow ankah-http ankah-session ankah-rate ankah-proxy
   ankah-upload-policy ankah-dots-policy
   ankah-stats ankah-header-names ankah-language ankah_qr ankah_pow ankah_http
   ankah_header_names ankah_language ankah_png ankah-png)
@@ -404,6 +406,7 @@ if(UNIX)
     add_test(NAME storage_${case} COMMAND ankah-storage ${case})
   endforeach()
 endif()
+add_test(NAME admission_collection COMMAND ankah-admission-collection)
 add_test(NAME rate COMMAND ankah-rate)
 add_test(NAME proxy COMMAND ankah-proxy)
 add_test(NAME upload_policy COMMAND ankah-upload-policy)
@@ -489,12 +492,15 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME dots_integration COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/dots_integration_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
+  add_test(NAME admission_diagnostics COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/admission_diagnostics_test.py
+    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
   add_test(NAME configuration COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/configuration_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
   if(CMAKE_CROSSCOMPILING)
     set_tests_properties(admission cache static host_browser route_policy continuation links platform tls_http2 dashboard mascot health
-      language_integration upload tus shutdown abuse_integration dots_integration configuration PROPERTIES
+      language_integration upload tus shutdown abuse_integration dots_integration configuration admission_diagnostics PROPERTIES
       ENVIRONMENT "ANKAH_TEST_RUNNER=${ANKAH_TEST_RUNNER};ANKAH_TEST_WINDOWS_PATHS=1")
   endif()
 endif()
@@ -525,6 +531,7 @@ if(WIN32)
   install(FILES docs/windows.md DESTINATION . RENAME README-WINDOWS.md
     COMPONENT ankah_runtime)
 endif()
+install(FILES docs/admission.md DESTINATION . COMPONENT ankah_runtime)
 install(FILES docs/dashboard.md DESTINATION . RENAME DASHBOARD.md
   COMPONENT ankah_runtime)
 install(FILES docs/tls-and-proxies.md DESTINATION . RENAME TLS-AND-PROXIES.md

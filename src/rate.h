@@ -4,6 +4,9 @@
 #include <stdint.h>
 
 #define RATE_BUCKETS 1024
+#define RATE_SETTINGS 12
+extern const char *const ankah_rate_names[RATE_SETTINGS];
+extern const unsigned int ankah_rate_defaults[RATE_SETTINGS];
 
 typedef struct {
     char ip[64];

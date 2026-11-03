@@ -341,3 +341,6 @@ The reset response includes `persistence` with a value of `queued`, `disabled`,
 or `failed`. `queued` means the writer accepted a snapshot; completion is
 reported asynchronously. A failed save still resets the running process, but
 the dashboard warns that older data could return after a restart.
+
+See [admission diagnostics and integration recipes](admission.md) for bounded startup
+rate settings, rejection causes, policy isolation and verification commands.

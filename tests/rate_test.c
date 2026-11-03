@@ -8,6 +8,7 @@
 
 static rate_limit anonymous_limit, protected_limit, client_limit;
 static rate_limit crawler_global_limit, crawler_client_limit;
+static rate_limit tuned_limit;
 
 static void check_crawler_budget(void) {
     const uint64_t now = UINT64_C(1000000000);
@@ -57,6 +58,18 @@ int main(void) {
     unsigned int i;
 
     check_crawler_budget();
+
+    /* A bounded increase restores a four-request burst, with IP isolation
+     * and aggregate admission still enforced, at a fixed instant. */
+    for (i = 0; i < 4; ++i)
+        assert(ankah_rate_allow(&tuned_limit, "shared-ip", now, 6, 1, 4, 1) == 0);
+    assert(ankah_rate_allow(&tuned_limit, "shared-ip", now, 6, 1, 4, 1) == 1);
+    assert(ankah_rate_allow(&tuned_limit, "other-ip", now, 6, 1, 4, 1) == 0);
+    assert(ankah_rate_allow(&tuned_limit, "other-ip", now, 6, 1, 4, 1) == 0);
+    assert(ankah_rate_allow(&tuned_limit, "third-ip", now, 6, 1, 4, 1) == 2);
+    assert(ankah_rate_allow(&tuned_limit, "shared-ip", now + 999999999, 6, 1, 4, 1) == 1);
+    assert(ankah_rate_allow(&tuned_limit, "shared-ip", now + 1000000000, 6, 1, 4, 1) == 0);
+    assert(ankah_rate_allow(&tuned_limit, "shared-ip", now + 1000000000, 6, 1, 4, 1) == 1);
 
     for (i = 0; i < 200; ++i) {
         snprintf(peer, sizeof(peer), "anonymous-%u", i / 40);

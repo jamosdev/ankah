@@ -56,10 +56,8 @@ def assert_ok(result):
 def assert_crawler_busy(result, tls):
     status, headers, body = result
     assert status == 429 and headers.get("Retry-After") == "1", result
-    # TLS HTTP/1 currently uses the same body for both rejection causes.
-    # Its callers must stay within the initial burst even without any refill.
-    expected = b"Rate limit exceeded\n" if tls else b"Crawler concurrency exceeded\n"
-    assert body == expected, result
+    assert headers.get("X-Ankah-Admission-Reason") == "crawler_concurrency", result
+    assert body == b"Crawler concurrency exceeded\n", result
 
 
 def port():
@@ -548,8 +546,9 @@ def check_connection_capacity(executable, root, app_port, tls=False):
                           "Content-Length: 1\r\nExpect: 100-continue\r\n\r\n").encode())
             assert sock.recv(1024).startswith(b"HTTP/1.1 100"), index
 
-        status, _, _ = request("/private", headers={"X-Forwarded-For": "203.0.113.1"})
-        assert status == 503, status
+        result = request("/private", headers={"X-Forwarded-For": "203.0.113.1"})
+        assert result[0] == 503, result
+        assert result[1].get("X-Ankah-Admission-Reason") == "anonymous_connection_capacity", result
         assert request("/private", headers={"Cookie": cookie})[0] == 200
         status, _, body = request("/ankah/unlock", headers={"User-Agent": "bingbot"})
         assert status == 503 and body == b"Anonymous connection capacity reached\n", (status, body)

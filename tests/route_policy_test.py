@@ -300,6 +300,32 @@ class RoutePolicies(browser.BrowserHosts):
             client.close()
             self.release.set()
 
+    def case_callback_policy_isolation(self):
+        self.stop()
+        (self.root / 'callback-policy.conf').write_text(self.profile)
+        (self.root / 'submit.test.conf').write_text(self.host_config.replace(
+            'route=callback POST /oidc/callback policy=admin',
+            'route=callback POST /oidc/callback policy=callback query=allow') +
+            'upstream-policy=callback callback-policy.conf\n')
+        self.start()
+        passed = self.proof()
+        client = browser.H2('127.0.0.1', self.port, 'submit.test')
+        try:
+            for stream in (1, 3):
+                client.request(stream, 'GET', '/admin/hold', 'submit.test', 0, headers={'cookie': passed})
+            with self.admin_condition:
+                self.assertTrue(self.admin_condition.wait_for(lambda: len(self.admin_seen) == 2, 5))
+            result = self.request('/admin/', headers={'Cookie': passed})
+            self.assertEqual(result[0], 503, result)
+            self.assertEqual(result[1]['x-ankah-admission-reason'], 'upstream_policy_concurrency', result)
+            self.assertEqual(result[2], b'Route capacity reached\n', result)
+            result = self.request('/oidc/callback?state=synthetic', 'POST', body=b'signed=synthetic')
+            self.assertEqual(result[0], 200, result)
+            self.assertEqual(self.request('/admin/')[0], 428)
+        finally:
+            client.close()
+            self.release.set()
+
     def case_submission_pool_does_not_block_admin(self):
         passed = self.proof()
         client = browser.H2('127.0.0.1', self.port, 'submit.test')

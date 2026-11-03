@@ -25,6 +25,14 @@ int main(void) {
     failures += check(counter < 10000, "find an answer");
     failures += check(ankah_check_answer(secret, "other.test", 1000, challenge, counter) != 0,
                       "host binding");
+    failures += check(ankah_check_answer(secret, "example.test", 1299, challenge, counter) == 0,
+                      "proof valid at issuance plus 299");
+    failures += check(ankah_check_answer(secret, "example.test", 1300, challenge, counter) == 0,
+                      "proof valid at issuance plus 300");
+    failures += check(ankah_check_answer(secret, "example.test", 970, challenge, counter) == 0,
+                      "future clock tolerance includes 30 seconds");
+    failures += check(ankah_check_answer(secret, "example.test", 969, challenge, counter) != 0,
+                      "future clock tolerance rejects 31 seconds");
     failures += check(ankah_check_answer(secret, "example.test", 1301, challenge, counter) != 0,
                       "challenge expiry");
     failures += check(ankah_issue_pass(secret, "example.test", 2000, pass) == 0, "issue pass");
