@@ -18,7 +18,7 @@ import tempfile
 import threading
 import time
 
-from process_support import gateway_command, start_gateway
+from process_support import gateway_command, start_gateway, unused_port
 
 
 TOKEN = "b" * 64
@@ -38,9 +38,7 @@ def check(condition, message):
 
 
 def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+    return unused_port()
 
 
 def request(port, path, method="GET", headers=None, body=None):

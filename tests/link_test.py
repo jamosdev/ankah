@@ -13,14 +13,11 @@ import tempfile
 import threading
 import time
 
-from process_support import start_gateway
+from process_support import start_gateway, unused_port
 
 
-def free_port(ip="127.0.0.1"):
-    family = socket.AF_INET6 if ":" in ip else socket.AF_INET
-    with socket.socket(family, socket.SOCK_STREAM) as listener:
-        listener.bind((ip, 0))
-        return listener.getsockname()[1]
+def free_port():
+    return unused_port()
 
 
 def request(port, path, method="GET", body=None, headers=None):
@@ -216,7 +213,7 @@ def main():
 
             if socket.has_ipv6:
                 try:
-                    ipv6_a, ipv6_b = free_port("::1"), free_port("::1")
+                    ipv6_a, ipv6_b = free_port(), free_port()
                 except OSError:
                     ipv6_a = ipv6_b = None
                 if ipv6_a:

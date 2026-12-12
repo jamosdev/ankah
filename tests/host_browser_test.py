@@ -21,7 +21,8 @@ import urllib.parse
 import brotli
 from hpack import Decoder
 from http2_client import Client, DATA, HEADERS, header_items
-from process_support import start_gateway, unused_port, windows_path
+from process_support import (listening_announcements, start_gateway, unused_port,
+                             wait_for_gateway, windows_path)
 from static_test import solve
 from dashboard_test import dashboard_code
 
@@ -124,30 +125,16 @@ class BrowserHosts(unittest.TestCase):
         self.addCleanup(self.stop)
         self.start()
 
-    def listening_announcements(self):
-        # A separate read leaves the offset the gateway writes at untouched.
-        return (self.root / 'gateway.log').read_bytes().count(b'Ankah listening on ')
-
     def start(self):
         (self.root / 'gateway.conf').write_text('\n'.join(self.config +
             ['virtual-host=' + host + '.conf' for host in self.hosts]) + '\n')
-        announced = self.listening_announcements()
+        log_path = self.root / 'gateway.log'
+        announced = listening_announcements(log_path)
         self.process = start_gateway(EXE, ['--config', str(self.root / 'gateway.conf')],
                                      cwd=self.root, stdout=self.log, stderr=self.log)
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline:
-            if self.process.poll() is not None:
-                self.log.seek(0)
-                self.fail(self.log.read().decode(errors='replace'))
-            # A connection alone does not show that this gateway owns the port.
-            if self.listening_announcements() > announced:
-                try:
-                    with socket.create_connection(('127.0.0.1', self.port), timeout=.1):
-                        return
-                except OSError:
-                    pass
-            time.sleep(.02)
-        self.fail('gateway startup timeout')
+        failure = wait_for_gateway(self.process, log_path, self.port, announced)
+        if failure is not None:
+            self.fail(failure)
 
     def stop(self):
         if self.process and self.process.poll() is None:

@@ -11,10 +11,13 @@ import socket
 import ssl
 import struct
 import subprocess
+import sys
 import time
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
+from process_support import unused_port  # noqa: E402
 PYTHON = "python:3.12-alpine3.20"
 GATEWAY = "ankah:deployment-test"
 NATIVE = "ankah-deployment-native:test"
@@ -329,12 +332,9 @@ if __name__ == "__main__":
     evidence.mkdir(mode=0o700, parents=True, exist_ok=False)
     os.umask(0o077)
     # Allocate isolated host ports; retain the template's container port 8000.
-    probes = [socket.socket() for _ in range(3)]
-    for probe in probes:
-        probe.bind(("127.0.0.1", 0))
-    gateway_port, application_port, proxy_port = [probe.getsockname()[1] for probe in probes]
-    for probe in probes:
-        probe.close()
+    # The scenarios stop and start listeners on these ports, so they come from
+    # outside the ephemeral range, where no automatic bind can take them.
+    gateway_port, application_port, proxy_port = unused_port(), unused_port(), unused_port()
     HOST = f"deployment.test:{proxy_port}"
     ORIGIN = "https://" + HOST
     metadata = {"commit": run("git", "-C", ROOT, "rev-parse", "HEAD"),

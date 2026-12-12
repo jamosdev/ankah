@@ -18,6 +18,7 @@ import time
 import unittest
 
 from http2_client import Client, DATA, HEADERS, request_headers
+from process_support import listening_announcements, unused_port, wait_for_gateway
 
 LIMIT = 25165824
 EXE, ASSETS = sys.argv[1:3]
@@ -114,8 +115,7 @@ class Gateway(unittest.TestCase):
                             '-out',str(self.root/(name+'.pem')),'-days','1'],check=True,
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         (self.root/'secret').write_text('5a'*32)
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1',0)); self.port = sock.getsockname()[1]
+        self.port = unused_port()
         self.host_config = '\n'.join([
             'public-origin=https://submit.test', 'tls-cert=submit.test.pem',
             'tls-key=submit.test.key', f'upstream=unix:{self.root}/submission.sock',
@@ -133,16 +133,16 @@ class Gateway(unittest.TestCase):
             'request-queue-bytes=4194304', 'response-queue-bytes=8388608',
             'log-unknown-languages=unknown.log', '']))
         self.log = (self.root/'gateway.log').open('w+')
+        self.launch()
+
+    def launch(self):
+        log_path = self.root/'gateway.log'
+        announced = listening_announcements(log_path)
         self.proc = subprocess.Popen([EXE,'--config',str(self.root/'gateway.conf')],
                                      cwd=self.root, stdout=self.log, stderr=self.log)
-        end = time.monotonic()+5
-        while time.monotonic()<end:
-            if self.proc.poll() is not None:
-                self.log.seek(0); self.fail(self.log.read())
-            try:
-                with socket.create_connection(('127.0.0.1',self.port),timeout=.1): break
-            except OSError: time.sleep(.01)
-        else: self.fail('startup timeout')
+        failure = wait_for_gateway(self.proc, log_path, self.port, announced, timeout=5)
+        if failure is not None:
+            self.fail(failure)
 
     def tearDown(self):
         self.release.set()
@@ -275,16 +275,7 @@ class Gateway(unittest.TestCase):
     def restart(self, config=None):
         self.proc.terminate(); self.proc.wait(5)
         if config is not None: (self.root/'host.conf').write_text(config)
-        self.proc = subprocess.Popen([EXE,'--config',str(self.root/'gateway.conf')],
-                                     cwd=self.root, stdout=self.log, stderr=self.log)
-        end=time.monotonic()+5
-        while time.monotonic()<end:
-            if self.proc.poll() is not None:
-                self.log.seek(0);self.fail(self.log.read())
-            try:
-                with socket.create_connection(('127.0.0.1',self.port),timeout=.1):return
-            except OSError:time.sleep(.01)
-        self.fail('restart timeout')
+        self.launch()
 
     def test_upstream_failures_and_tcp(self):
         original=self.root/'submission.sock'

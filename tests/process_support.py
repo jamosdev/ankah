@@ -7,6 +7,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 
@@ -48,6 +49,9 @@ def port_is_free(port):
     return True
 
 
+_ISSUED_PORTS = set()
+
+
 def unused_port():
     """Return a free port that no automatic bind can be given.
 
@@ -56,14 +60,54 @@ def unused_port():
     then find it taken by any automatic bind made in between, such as a test
     HTTP server or the gateway's own internal listener, and the readiness
     probe connects to that socket instead. Ports outside the range are never
-    handed out automatically.
+    handed out automatically. A port is returned at most once per process,
+    so several ports chosen before any is bound are distinct.
     """
     low, high = ephemeral_port_range()
-    candidates = [port for port in range(20000, 65536) if not low <= port <= high]
+    candidates = [port for port in range(20000, 65536)
+                  if not low <= port <= high and port not in _ISSUED_PORTS]
     for port in random.sample(candidates, min(len(candidates), 200)):
         if port_is_free(port):
+            _ISSUED_PORTS.add(port)
             return port
     raise RuntimeError(f"no free port outside the ephemeral range {low}-{high}")
+
+
+LISTENING = b"Ankah listening on "
+
+
+def listening_announcements(log_path):
+    """Count the gateway's listening lines in its log file.
+
+    Read through a separate file object so the offset the gateway writes at
+    is left alone.
+    """
+    try:
+        return Path(log_path).read_bytes().count(LISTENING)
+    except FileNotFoundError:
+        return 0
+
+
+def wait_for_gateway(process, log_path, port, announced, timeout=15):
+    """Wait until this gateway owns its listener; return None, or why not.
+
+    A successful connection to the port does not show which process accepted
+    it. The gateway writes its listening line only after its own listener is
+    bound, so readiness requires a new line beyond `announced`, the count
+    taken before the process started, and then a connection.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            return Path(log_path).read_bytes().decode(errors="replace") or "gateway exited"
+        if listening_announcements(log_path) > announced:
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=.1):
+                    return None
+            except OSError:
+                pass
+        time.sleep(.02)
+    return "gateway startup timeout"
 
 
 def gateway_command(executable, arguments):

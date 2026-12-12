@@ -16,7 +16,7 @@ import threading
 import time
 
 from http2_client import Client as Http2Client, DATA
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 
 
 class AdmissionHttp2Client(Http2Client):
@@ -61,9 +61,7 @@ def assert_crawler_busy(result, tls):
 
 
 def port():
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        return listener.getsockname()[1]
+    return unused_port()
 
 
 def solve(challenge):

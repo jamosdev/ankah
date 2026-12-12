@@ -14,7 +14,7 @@ import tempfile
 import time
 import unittest
 
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 from http2_client import Client as H2Client
 from hpack import Decoder
 
@@ -27,9 +27,7 @@ AUTH = {'Authorization': 'Bearer ' + 'b' * 64}
 
 
 def port():
-    with socket.socket() as sock:
-        sock.bind(('127.0.0.1', 0))
-        return sock.getsockname()[1]
+    return unused_port()
 
 
 def environment(extra=None):
