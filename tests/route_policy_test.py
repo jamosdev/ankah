@@ -1,4 +1,5 @@
 """Isolated routed-browser, policy-pool and protocol POST regressions."""
+import argparse
 import http.client
 import http.server
 import os
@@ -491,11 +492,18 @@ class RoutePolicies(browser.BrowserHosts):
             self.assertNotEqual(result.returncode, 0, (extra, result.stdout, result.stderr))
 
 
-def suite(names=None):
-    names = names or [name for name in dir(RoutePolicies) if name.startswith('case_')]
-    return unittest.TestSuite(RoutePolicies(name) for name in names)
+def suite(names=None, exclude=()):
+    cases = [name for name in dir(RoutePolicies) if name.startswith('case_')]
+    unknown = set(exclude) - set(cases)
+    if unknown:
+        raise ValueError(f'unknown excluded cases: {sorted(unknown)}')
+    return unittest.TestSuite(RoutePolicies(name) for name in (names or cases) if name not in exclude)
 
 
 if __name__ == '__main__':
-    result = unittest.TextTestRunner(verbosity=2).run(suite(sys.argv[1:]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--exclude', action='append', default=[])
+    parser.add_argument('cases', nargs='*')
+    args = parser.parse_args()
+    result = unittest.TextTestRunner(verbosity=2).run(suite(args.cases, args.exclude))
     raise SystemExit(not result.wasSuccessful())

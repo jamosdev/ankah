@@ -330,6 +330,15 @@ admission suite without that argument and omit verified-Bing fixture cases.
 Linux static packaging currently excludes the admission test, so keep the
 dynamic Linux CI job as a required check.
 
+Choose the port of a gateway that a test stops and starts again with
+`unused_port()` from `tests/process_support.py`. A port taken from a bind to
+port 0 and then closed returns to the ephemeral range. While the gateway is
+stopped, a helper server or the gateway's own internal listener can be given
+that port. A readiness check should confirm that the gateway itself is
+listening, as `BrowserHosts.start()` does with the gateway's
+`Ankah listening on` line. A successful connection to the port does not show
+which process accepted it.
+
 For timing-sensitive changes, use an unused build directory with an explicit
 build type, then repeat the focused tests. With the build prerequisites above:
 

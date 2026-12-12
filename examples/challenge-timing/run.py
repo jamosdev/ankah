@@ -105,6 +105,7 @@ def main():
                     options['stale'] = stale_proof(metadata['port'])
                 container_name = f'ankah-timing-{os.getpid()}-{number}'
                 cmd = ['docker', 'run', '--rm', '--name', container_name, '--network', 'host', '--cpus', str(cpu), '--shm-size', '512m',
+                       '--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp',
                        '-v', f'{output}:/output', args.image, json.dumps(options)]
                 provenance['commands'].append(cmd)
                 save()

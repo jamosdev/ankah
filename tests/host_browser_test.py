@@ -21,7 +21,7 @@ import urllib.parse
 import brotli
 from hpack import Decoder
 from http2_client import Client, DATA, HEADERS, header_items
-from process_support import start_gateway, windows_path
+from process_support import start_gateway, unused_port, windows_path
 from static_test import solve
 from dashboard_test import dashboard_code
 
@@ -85,9 +85,7 @@ class BrowserHosts(unittest.TestCase):
         threading.Thread(target=self.backend.serve_forever, daemon=True).start()
         self.addCleanup(self.backend.server_close)
         self.addCleanup(self.backend.shutdown)
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            self.port = sock.getsockname()[1]
+        self.port = unused_port()
         for host in ('status.test', 'submit.test', 'other.test'):
             subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
                             '-subj', '/CN=' + host, '-addext', 'subjectAltName=DNS:' + host,
@@ -126,9 +124,14 @@ class BrowserHosts(unittest.TestCase):
         self.addCleanup(self.stop)
         self.start()
 
+    def listening_announcements(self):
+        # A separate read leaves the offset the gateway writes at untouched.
+        return (self.root / 'gateway.log').read_bytes().count(b'Ankah listening on ')
+
     def start(self):
         (self.root / 'gateway.conf').write_text('\n'.join(self.config +
             ['virtual-host=' + host + '.conf' for host in self.hosts]) + '\n')
+        announced = self.listening_announcements()
         self.process = start_gateway(EXE, ['--config', str(self.root / 'gateway.conf')],
                                      cwd=self.root, stdout=self.log, stderr=self.log)
         deadline = time.monotonic() + 15
@@ -136,11 +139,14 @@ class BrowserHosts(unittest.TestCase):
             if self.process.poll() is not None:
                 self.log.seek(0)
                 self.fail(self.log.read().decode(errors='replace'))
-            try:
-                with socket.create_connection(('127.0.0.1', self.port), timeout=.1):
-                    return
-            except OSError:
-                time.sleep(.02)
+            # A connection alone does not show that this gateway owns the port.
+            if self.listening_announcements() > announced:
+                try:
+                    with socket.create_connection(('127.0.0.1', self.port), timeout=.1):
+                        return
+                except OSError:
+                    pass
+            time.sleep(.02)
         self.fail('gateway startup timeout')
 
     def stop(self):
@@ -420,9 +426,7 @@ class BrowserHosts(unittest.TestCase):
         self.assertEqual(self.request('/index.html')[0], 428)
 
     def test_private_dashboard_does_not_create_public_routes(self):
-        with socket.socket() as sock:
-            sock.bind(('127.0.0.1', 0))
-            port = sock.getsockname()[1]
+        port = unused_port()
         self.config.append('dashboard-listen=127.0.0.1:' + str(port))
         self.restart()
         self.assertEqual(self.request('/ankah-admin/')[0], 404)

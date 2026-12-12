@@ -78,6 +78,26 @@ def browser(directory, mode, network):
         mode, ORIGIN, "/evidence")
 
 
+def hand_back(directory):
+    """Return a root-run scenario directory to the invoking account.
+
+    setup.sh and the credential step run as root because a server deployment
+    does, so the scenario leaves root- and service-owned files that the caller
+    could not otherwise remove. Returns a failure description, or None.
+    """
+    command = ["docker", "run", "--rm", "--user", "root", "-v", f"{directory}:/evidence", PYTHON,
+               "chown", "-R", f"{os.getuid()}:{os.getgid()}", "/evidence"]
+    with (evidence / "commands.jsonl").open("a") as output:
+        output.write(json.dumps(command) + "\n")
+    result = subprocess.run(command, text=True, capture_output=True, timeout=1200)
+    if not result.returncode:
+        return None
+    failure = (f"ownership hand-back of {directory} failed ({result.returncode})\n"
+               f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}")
+    (evidence / "ownership-handback.log").write_text(failure)
+    return failure
+
+
 def scenario(kind):
     directory = evidence / kind
     directory.mkdir()
@@ -103,6 +123,7 @@ def scenario(kind):
     config_file.chmod(0o644)
     compose = ["docker", "compose", "--project-name", project, "-f", str(compose_dir / "compose.yml"),
                "-f", str(compose_dir / "test.yml")]
+    failed = None
     try:
         run("docker", "network", "create", "--subnet", "172.30.83.0/24", "--gateway", "172.30.83.1",
             client_network)
@@ -281,6 +302,9 @@ def scenario(kind):
         ready(proxy_port)
         request(directory, "/restored-route", 200, authorized)
         print(f"{kind}: deployment acceptance passed", flush=True)
+    except BaseException as error:
+        failed = error
+        raise
     finally:
         for name in (gateway, application, proxy):
             (directory / (name + ".log")).write_text(run("docker", "logs", name, check=False))
@@ -288,6 +312,11 @@ def scenario(kind):
         if kind == "compose":
             run(*compose, "down", "--remove-orphans", check=False)
         run("docker", "network", "rm", client_network, check=False)
+        failure = hand_back(directory)
+        if failure and failed:
+            failed.add_note(failure)
+        elif failure:
+            raise RuntimeError(failure)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 """Isolated exact-route TLS/Unix gateway regression tests; synthetic data only."""
+import argparse
 import hashlib
 import http.client
 import http.server
@@ -535,4 +536,14 @@ class Gateway(unittest.TestCase):
         with self.assertRaises((ssl.SSLError,OSError)):
             with self.tls('unknown.test') as sock:sock.recv(1)
 
-if __name__=='__main__':unittest.main()
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument('--exclude', action='append', default=[])
+    args, unittest_args = parser.parse_known_args()
+    if args.exclude:
+        cases = [f'Gateway.{name}' for name in unittest.defaultTestLoader.getTestCaseNames(Gateway)]
+        unknown = set(args.exclude) - set(cases)
+        if unknown:
+            parser.error(f'unknown excluded cases: {sorted(unknown)}')
+        unittest_args += [case for case in cases if case not in args.exclude]
+    unittest.main(argv=[sys.argv[0], *unittest_args])

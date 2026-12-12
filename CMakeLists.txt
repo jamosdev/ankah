@@ -454,7 +454,12 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME route_policy COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/route_policy_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR}/build_static_bundle.py
-    ${CMAKE_CURRENT_SOURCE_DIR})
+    ${CMAKE_CURRENT_SOURCE_DIR} --exclude case_policy_deadlines_and_backend_recovery)
+  add_test(NAME route_policy_deadlines COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/route_policy_test.py
+    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR}/build_static_bundle.py
+    ${CMAKE_CURRENT_SOURCE_DIR} case_policy_deadlines_and_backend_recovery)
+  set_tests_properties(route_policy_deadlines PROPERTIES LABELS timing)
   add_test(NAME continuation COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/continuation_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
@@ -499,7 +504,7 @@ if(Python3_Interpreter_FOUND)
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/configuration_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
   if(CMAKE_CROSSCOMPILING)
-    set_tests_properties(admission cache static host_browser route_policy continuation links platform tls_http2 dashboard mascot health
+    set_tests_properties(admission cache static host_browser route_policy route_policy_deadlines continuation links platform tls_http2 dashboard mascot health
       language_integration upload tus shutdown abuse_integration dots_integration configuration admission_diagnostics PROPERTIES
       ENVIRONMENT "ANKAH_TEST_RUNNER=${ANKAH_TEST_RUNNER};ANKAH_TEST_WINDOWS_PATHS=1")
   endif()
@@ -578,10 +583,23 @@ if(ANKAH_BUNDLED_RUNTIME_DEPS)
 endif()
 
 if(NOT WIN32)
+  set(virtual_host_deadline_cases
+    Gateway.test_absolute_upload_deadline
+    Gateway.test_interim_responses_do_not_extend_deadline
+    Gateway.test_h2_partial_second_header_deadline
+    Gateway.test_tls_and_header_absolute_deadlines)
+  set(virtual_host_exclusions)
+  foreach(case IN LISTS virtual_host_deadline_cases)
+    list(APPEND virtual_host_exclusions --exclude ${case})
+  endforeach()
   add_test(NAME virtual_hosts COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/virtual_host_test.py
-    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
-  set_tests_properties(virtual_hosts PROPERTIES TIMEOUT 180)
+    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR} ${virtual_host_exclusions})
+  add_test(NAME virtual_hosts_deadlines COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/virtual_host_test.py
+    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR} ${virtual_host_deadline_cases})
+  set_tests_properties(virtual_hosts virtual_hosts_deadlines PROPERTIES TIMEOUT 180)
+  set_tests_properties(virtual_hosts_deadlines PROPERTIES LABELS timing)
 endif()
 
 if(WIN32)
@@ -609,5 +627,5 @@ if(NOT WIN32)
   add_test(NAME gateway_real_deadlines COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/virtual_host_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR} Gateway.real_upload_processing)
-  set_tests_properties(gateway_real_deadlines PROPERTIES TIMEOUT 140)
+  set_tests_properties(gateway_real_deadlines PROPERTIES TIMEOUT 140 LABELS timing)
 endif()
