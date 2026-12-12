@@ -1,5 +1,6 @@
 """Launch gateways and run integration tests in isolated working directories."""
 
+import errno
 import os
 import random
 import shlex
@@ -33,20 +34,36 @@ def ephemeral_port_range():
         return 49152, 65535  # IANA dynamic range, the Windows and macOS default
 
 
-def port_is_free(port):
-    """Check the port the way the gateway binds it: dual-stack wildcard."""
+def _can_bind(family, address, dual_stack=False):
     try:
-        probe, address = socket.socket(socket.AF_INET6, socket.SOCK_STREAM), ("::", port)
+        probe = socket.socket(family, socket.SOCK_STREAM)
     except OSError:
-        probe, address = socket.socket(socket.AF_INET, socket.SOCK_STREAM), ("0.0.0.0", port)
+        return None  # the family is unavailable
     with probe:
         try:
-            if probe.family == socket.AF_INET6:
+            if dual_stack:
                 probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
             probe.bind(address)
-        except OSError:
+        except OSError as error:
+            if error.errno in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT):
+                return None  # no such address here, for example IPv6 disabled
             return False
     return True
+
+
+def port_is_free(port):
+    """Check every address the gateway or a test binds the port on.
+
+    The gateways listen on 127.0.0.1, ::1 or the dual-stack wildcard. Linux
+    refuses a wildcard bind while any address holds the port, but Windows
+    allows a wildcard bind beside a socket on 127.0.0.1, so each loopback
+    address is checked on its own as well.
+    """
+    checks = [_can_bind(socket.AF_INET, ("127.0.0.1", port)),
+              _can_bind(socket.AF_INET6, ("::1", port))]
+    wildcard = _can_bind(socket.AF_INET6, ("::", port), dual_stack=True)
+    checks.append(_can_bind(socket.AF_INET, ("0.0.0.0", port)) if wildcard is None else wildcard)
+    return False not in checks
 
 
 _ISSUED_PORTS = set()
