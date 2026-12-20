@@ -49,6 +49,9 @@ int main(void) {
     startup.hStdInput = input;
     startup.hStdOutput = output;
     startup.hStdError = error;
+    /* A parent such as an SSH session may start this helper with CTRL+C
+       ignored, and the child would inherit that and never see the event. */
+    SetConsoleCtrlHandler(NULL, FALSE);
     if (!CreateProcessA(NULL, command, NULL, NULL, TRUE, 0, NULL, NULL,
                         &startup, &child)) return 4;
     SetConsoleCtrlHandler(NULL, TRUE);

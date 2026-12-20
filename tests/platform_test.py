@@ -12,7 +12,7 @@ from process_support import gateway_command
 
 def main():
     executable, assets = sys.argv[1:]
-    windows = os.environ.get("ANKAH_TEST_WINDOWS_PATHS") == "1"
+    windows = os.name == "nt" or os.environ.get("ANKAH_TEST_WINDOWS_PATHS") == "1"
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]

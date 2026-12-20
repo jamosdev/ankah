@@ -89,8 +89,9 @@ def main():
         config_dir.mkdir()
         work_dir.mkdir()
         log_dir.mkdir()
-        (config_dir / "secret").write_text("a" * 64)
-        (config_dir / "dashboard-token").write_text("b" * 64)
+        # Windows text tools end a line with CRLF; one such ending is accepted.
+        (config_dir / "secret").write_bytes(b"a" * 64 + b"\r\n")
+        (config_dir / "dashboard-token").write_bytes(b"b" * 64 + b"\r\n")
 
         upstream_port = free_port()
         public_port = free_port()
@@ -206,6 +207,17 @@ def main():
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
         check(result.returncode == 2 and b"ANKAH_NO_STATS_FILE" in result.stderr,
               "invalid environment value did not identify its variable")
+
+        bad_secret = config_dir / "bad-secret"
+        for ending in (b"\r", b"\n\r", b"\n\n", b"\r\n\r\n", b" \n"):
+            bad_secret.write_bytes(b"a" * 64 + ending)
+            result = subprocess.run(
+                gateway_command(executable, [
+                    "--listen", "127.0.0.1:1", "--public-origin", "http://localhost:1",
+                    "--secret-file", str(bad_secret), "--assets-dir", assets]),
+                cwd=work_dir, env=environment(), stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=30)
+            check(result.returncode == 2, f"secret ending {ending!r} was accepted")
 
 
 if __name__ == "__main__":

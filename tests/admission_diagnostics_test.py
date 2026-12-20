@@ -207,7 +207,7 @@ class Diagnostics(unittest.TestCase):
                         try:
                             extra.sendall(b'x')
                             self.assertEqual(extra.recv(16), b'')
-                        except (BrokenPipeError, ConnectionResetError):
+                        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                             pass
                     event, = admission()['events']
                     self.assertEqual((event['reason'], event['status'], event['ip'], event['rate_class']),

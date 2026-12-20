@@ -16,7 +16,13 @@ import threading
 import time
 
 from http2_client import Client as Http2Client
-from process_support import gateway_command, unused_port
+from process_support import gateway_command, start_gateway, unused_port
+
+# Windows process creation searches System32 before PATH, and the curl there
+# lacks HTTP/2; take the first curl on PATH instead.
+CURL = shutil.which("curl") or "curl"
+# Windows has no SIGHUP; there the gateway's file check reloads credentials.
+SIGHUP_RELOAD = os.name != "nt" and os.environ.get("ANKAH_TEST_WINDOWS_PATHS") != "1"
 
 
 def port():
@@ -47,7 +53,7 @@ def peer_certificate(gate_port):
 
 def curl(gate_port, path, version="--http2", method="GET", body=None, headers=(), extra=()):
     command = [
-        "curl", "--silent", "--show-error", "--insecure", "--noproxy", "*",
+        CURL, "--silent", "--show-error", "--insecure", "--noproxy", "*",
         version, f"https://127.0.0.1:{gate_port}{path}",
         "--header", f"Host: localhost:{gate_port}",
         "--write-out", "\nANKAH_RESULT:%{http_code}:%{http_version}",
@@ -117,8 +123,9 @@ def main():
                 self.send_header("Content-Length", "0")
                 self.send_header("Connection", "close")
                 self.end_headers()
-                if os.environ.get("ANKAH_TEST_WINDOWS_PATHS") == "1":
-                    # Let Wine deliver the reply before closing with unread input.
+                if os.name == "nt" or os.environ.get("ANKAH_TEST_WINDOWS_PATHS") == "1":
+                    # Closing with unread input resets the connection, and on
+                    # Windows and Wine the reset discards the unread reply.
                     self.wfile.flush()
                     time.sleep(.5)
                 self.close_connection = True
@@ -208,6 +215,12 @@ def main():
                 self.send_response(409)
                 self.send_header("Content-Length", "0")
                 self.end_headers()
+                if os.name == "nt":
+                    # The upload is left unread; as for early-limit, let the
+                    # reply arrive before the reset that closing causes.
+                    self.wfile.flush()
+                    time.sleep(.5)
+                    self.close_connection = True
                 return
             remaining = int(self.headers["Content-Length"])
             digest = hashlib.sha256()
@@ -233,7 +246,12 @@ def main():
         def log_message(self, *_):
             pass
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", app_port), App)
+    class AppServer(http.server.ThreadingHTTPServer):
+        # Windows refuses connections beyond the listen backlog, five by
+        # default, and the test opens eight upstream connections at once.
+        request_queue_size = 64
+
+    server = AppServer(("127.0.0.1", app_port), App)
     server.daemon_threads = True
     worker = threading.Thread(target=server.serve_forever, daemon=True)
     worker.start()
@@ -272,7 +290,8 @@ def main():
             "--tls-key", str(unrelated_key),
         ]), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
         assert mismatch.returncode == 1
-        process = subprocess.Popen(gateway_command(executable, [
+        # terminate() is a console interrupt on Windows, so the drain is graceful.
+        process = start_gateway(executable, [
             *base_options,
             "--static-bundle", str(static_bundle),
             "--static-throttle-prefix", "/static/downloads/",
@@ -282,7 +301,7 @@ def main():
             "--tls-cert", str(active_cert), "--tls-key", str(active_key),
             "--trusted-proxy", "127.0.0.0/8", "--trusted-proxy", "10.0.0.0/8",
             "--allow-prefix", "/allowed", "--max-upload-mb", "64",
-        ]), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
             for _ in range(300):
                 try:
@@ -340,7 +359,7 @@ def main():
             large_upload = bytes(range(256)) * (17 * 4096 + 1)
             upload_headers = directory / "upload-headers"
             command = [
-                "curl", "--silent", "--show-error", "--insecure", "--noproxy", "*",
+                CURL, "--silent", "--show-error", "--insecure", "--noproxy", "*",
                 "--http2", "--request", "PATCH", "--upload-file", "-",
                 "--header", f"Host: localhost:{gate_port}",
                 "--header", f"Content-Length: {len(large_upload)}",
@@ -451,7 +470,7 @@ def main():
                 rejected_body = directory / "rejected-body"
                 concurrent_body = directory / "concurrent-body"
                 rejected = subprocess.run([
-                    "curl", "--silent", "--show-error", "--insecure", "--noproxy", "*",
+                    CURL, "--silent", "--show-error", "--insecure", "--noproxy", "*",
                     "--parallel", "--parallel-max", "2",
                     "--http2", "--request", "PATCH", "--data-binary", "@-",
                     "--header", f"Host: localhost:{gate_port}",
@@ -665,7 +684,7 @@ def main():
             assert "Forwarded" not in seen[-1]
 
             parallel = [
-                "curl", "--silent", "--show-error", "--insecure", "--noproxy", "*",
+                CURL, "--silent", "--show-error", "--insecure", "--noproxy", "*",
                 "--http2", "--parallel", "--parallel-max", "8",
                 "--header", f"Host: localhost:{gate_port}",
                 "--write-out", "MUX:%{http_code}:%{http_version}:%{num_connects}\n",
@@ -679,8 +698,8 @@ def main():
                 parallel, capture_output=True, check=True, timeout=8).stdout.decode().splitlines()
             assert len(multiplexed) == 8
             fields = [line.split(":") for line in multiplexed]
-            assert all(parts[:3] == ["MUX", "200", "2"] for parts in fields)
-            assert sum(int(parts[3]) for parts in fields) == 1
+            assert all(parts[:3] == ["MUX", "200", "2"] for parts in fields), multiplexed
+            assert sum(int(parts[3]) for parts in fields) == 1, multiplexed
 
             # An HTTP/1.1 upload waits while the application is not reading,
             # well past the point where the gateway's buffers fill.
@@ -711,7 +730,7 @@ def main():
             assert reply.endswith(expected), reply[-200:]
 
             active_key.write_text("invalid key\n")
-            if os.environ.get("ANKAH_TEST_WINDOWS_PATHS") != "1":
+            if SIGHUP_RELOAD:
                 process.send_signal(signal.SIGHUP)
             time.sleep(.8)
             retained_hash, _ = peer_certificate(gate_port)
@@ -721,7 +740,7 @@ def main():
             second_cert, second_key = certificate(directory, "replacement", "second.local")
             shutil.copyfile(second_cert, active_cert)
             shutil.copyfile(second_key, active_key)
-            if os.environ.get("ANKAH_TEST_WINDOWS_PATHS") != "1":
+            if SIGHUP_RELOAD:
                 process.send_signal(signal.SIGHUP)
             for _ in range(100):
                 time.sleep(.05)
@@ -753,7 +772,7 @@ def main():
                 assert status == 503 and protocol.startswith("1.")
                 assert payload == b"Service shutting down\n"
                 refused = subprocess.run([
-                    "curl", "--silent", "--show-error", "--insecure", "--noproxy", "*",
+                    CURL, "--silent", "--show-error", "--insecure", "--noproxy", "*",
                     "--http2", "--max-time", "2",
                     "--header", f"Host: localhost:{gate_port}",
                     f"https://127.0.0.1:{gate_port}/allowed/new-after-drain",

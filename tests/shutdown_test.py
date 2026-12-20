@@ -12,7 +12,12 @@ import tempfile
 import threading
 import time
 
-from process_support import gateway_command
+from process_support import gateway_command, start_gateway
+
+# A Windows console interrupt reaches every process attached to the console,
+# so there the application runs outside the gateway as an externally managed
+# upstream, and the documented console interrupt drain is what is tested.
+WINDOWS = os.name == "nt"
 
 
 def free_port():
@@ -76,11 +81,32 @@ def gateway(executable, assets, public, app, secret, paths):
         "--secret-file", str(secret), "--assets-dir", assets,
         "--allow-prefix", "/",
         "--ankah-healthz", "--ankah-livez", "--ankah-readyz",
-        "--", sys.executable, str(pathlib.Path(__file__).resolve()), "child",
-        str(app), *(str(path) for path in paths),
     ]
-    return subprocess.Popen(gateway_command(executable, arguments),
-                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    application = [sys.executable, str(pathlib.Path(__file__).resolve()), "child",
+                   str(app), *(str(path) for path in paths)]
+    if WINDOWS:
+        upstream = subprocess.Popen(application)
+        return start_gateway(executable, arguments, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.PIPE), upstream
+    return subprocess.Popen(gateway_command(executable, [*arguments, "--", *application]),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE), None
+
+
+def interrupt(process):
+    """Start a drain: SIGINT on POSIX, a console interrupt on Windows."""
+    if WINDOWS:
+        process.terminate()
+    else:
+        process.send_signal(signal.SIGINT)
+
+
+def stop(process, upstream):
+    if process.poll() is None:
+        process.kill()
+        process.wait()
+    if upstream is not None:
+        upstream.kill()
+        upstream.wait()
 
 
 def wait_for_gateway(process, port):
@@ -108,7 +134,7 @@ def exercise_drain(executable, assets, root):
     paths = tuple(root / name for name in ("started", "release", "terminated"))
     secret = root / "secret"
     secret.write_text("a" * 64)
-    process = gateway(executable, assets, public, app, secret, paths)
+    process, upstream = gateway(executable, assets, public, app, secret, paths)
     result = {}
 
     def slow_request():
@@ -137,11 +163,12 @@ def exercise_drain(executable, assets, root):
         assert result["response"][0] == 200 and result["response"][2] == b"/slow\n"
         process.wait(timeout=5)
         assert process.returncode == 0
-        assert paths[2].exists(), "managed child did not receive SIGTERM"
+        if upstream is None:
+            assert paths[2].exists(), "managed child did not receive SIGTERM"
+        else:
+            assert upstream.poll() is None, "externally managed upstream was stopped"
     finally:
-        if process.poll() is None:
-            process.kill()
-            process.wait()
+        stop(process, upstream)
 
 
 def exercise_forced_shutdown(executable, assets, root):
@@ -149,7 +176,7 @@ def exercise_forced_shutdown(executable, assets, root):
     paths = tuple(root / name for name in ("force-started", "force-release", "force-term"))
     secret = root / "force-secret"
     secret.write_text("b" * 64)
-    process = gateway(executable, assets, public, app, secret, paths)
+    process, upstream = gateway(executable, assets, public, app, secret, paths)
 
     def ignore_failure():
         try:
@@ -162,16 +189,14 @@ def exercise_forced_shutdown(executable, assets, root):
         wait_for_gateway(process, public)
         worker.start()
         wait_for(paths[0].exists, "forced-shutdown request did not start")
-        process.send_signal(signal.SIGINT)
+        interrupt(process)
         wait_for(lambda: request(public, "/readyz")[0] == 503,
                  "forced-shutdown drain did not start")
         process.terminate()
         process.wait(timeout=5)
         assert process.returncode == 0
     finally:
-        if process.poll() is None:
-            process.kill()
-            process.wait()
+        stop(process, upstream)
 
 
 def main():

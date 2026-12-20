@@ -46,9 +46,9 @@ chmod 600 dashboard.token
 ```
 
 The token file uses the same format as `--secret-file`: 64 lowercase
-hexadecimal characters with an optional trailing newline. Ankah refuses to
-start when the token equals the gateway secret, because the token travels in
-request headers and the secret must not.
+hexadecimal characters with an optional trailing LF or CRLF line ending.
+Ankah refuses to start when the token equals the gateway secret, because the
+token travels in request headers and the secret must not.
 
 Every `/stats/` request and `GET /metrics` needs
 `Authorization: Bearer <token>`. Ankah compares

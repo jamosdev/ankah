@@ -37,7 +37,7 @@ def exchange(gate_port, head, body=b"", timeout=10):
     with socket.create_connection(("127.0.0.1", gate_port), timeout=timeout) as sock:
         try:
             sock.sendall(head.encode("latin-1") + body)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
         while True:
             try:
@@ -365,6 +365,18 @@ def main():
             assert status == 405 and headers["Allow"] == "GET, POST"
             assert text == (b"Unlock, then retry this method.\n"
                             + f"Unlock: {origin}/ankah/unlock\n".encode())
+
+            # A body that arrives after the refusal must not reset the
+            # connection and discard the response before the client reads it.
+            with socket.create_connection(("127.0.0.1", gate_port), timeout=10) as sock:
+                sock.sendall(head("PUT", "/api/item", "Content-Length: 3").encode())
+                time.sleep(.1)
+                sock.sendall(b"abc")
+                chunks = []
+                while chunk := sock.recv(65536):
+                    chunks.append(chunk)
+            status, headers, text = parse(b"".join(chunks))
+            assert status == 405 and text.startswith(b"Unlock, then retry this method.\n")
 
             # Allowed clients may forward bodies past the 16 MiB local limit.
             upload("/upload/default", 17 << 20, gate_port)

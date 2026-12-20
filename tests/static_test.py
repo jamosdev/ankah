@@ -17,7 +17,7 @@ import tempfile
 import time
 import urllib.parse
 
-from process_support import gateway_command
+from process_support import gateway_command, start_gateway
 
 
 def request(port, path, method="GET", headers=None, timeout=3):
@@ -261,7 +261,7 @@ def main():
         frontend.mkdir(parents=True)
         shell = b"<h1>Ready</h1>\n" * 128
         (frontend / "index.html").write_bytes(shell)
-        (frontend / "app.js").write_text("console.log('ready');\n")
+        (frontend / "app.js").write_bytes(b"console.log('ready');\n")
         frontend_bundle = root / "frontend-bundle"
         subprocess.run([sys.executable, builder, "--project-root", str(frontend.parent),
                         "--output", str(frontend_bundle)], check=True, capture_output=True)
@@ -289,7 +289,7 @@ def main():
         shutil.copytree(spa_bundle, broken_bundle)
         broken_manifest = (broken_bundle / "manifest.tsv").read_text().splitlines(True)
         broken_manifest[0] = "ANKAH_STATIC_V3\t/dashboard/\t/dashboard/missing.html\n"
-        (broken_bundle / "manifest.tsv").write_text("".join(broken_manifest))
+        (broken_bundle / "manifest.tsv").write_text("".join(broken_manifest), newline="\n")
         broken = subprocess.run(
             gateway_command(executable, ["--listen", "127.0.0.1:1",
              "--public-origin", "http://localhost:1", "--secret-file", str(secret),
@@ -454,7 +454,7 @@ def main():
             fields = row.split("\t")
             if fields[1] == "identity":
                 legacy_rows.append("\t".join([fields[0], *fields[2:]]) + "\n")
-        (legacy / "manifest.tsv").write_text("".join(legacy_rows))
+        (legacy / "manifest.tsv").write_text("".join(legacy_rows), newline="\n")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             legacy_port = sock.getsockname()[1]
@@ -547,8 +547,9 @@ def main():
             throttle_dashboard = sock.getsockname()[1]
         throttle_token = root / "throttle-dashboard-token"
         throttle_token.write_text("b" * 64)
-        throttle_process = subprocess.Popen(
-            gateway_command(executable, ["--listen", f"127.0.0.1:{throttle_port}",
+        # terminate() must be a console interrupt on Windows, not a forced exit.
+        throttle_process = start_gateway(
+            executable, ["--listen", f"127.0.0.1:{throttle_port}",
              "--public-origin", f"http://localhost:{throttle_port}",
              "--secret-file", str(secret), "--assets-dir", assets,
              "--static-bundle", str(bundle),
@@ -559,7 +560,7 @@ def main():
              "--static-throttle-global-mbps", "1",
              "--static-throttle-client-mbps", "1",
              "--dashboard-listen", f"127.0.0.1:{throttle_dashboard}",
-             "--dashboard-token-file", str(throttle_token), "--no-stats-file"]),
+             "--dashboard-token-file", str(throttle_token), "--no-stats-file"],
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
         )
         try:

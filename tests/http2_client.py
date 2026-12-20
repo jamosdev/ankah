@@ -103,7 +103,14 @@ class Client:
         self.socket.close()
 
     def send_raw(self, data):
-        self.socket.sendall(data)
+        # The short receive timeout would also fail a send that waits for the
+        # peer to read. Windows loopback buffers are small enough that a send
+        # can wait about 0.3 s while the gateway resumes reading.
+        self.socket.settimeout(5)
+        try:
+            self.socket.sendall(data)
+        finally:
+            self.socket.settimeout(.05)
 
     def send_frame(self, kind, flags, stream_id, payload=b""):
         size = len(payload)

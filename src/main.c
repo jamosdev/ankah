@@ -761,26 +761,25 @@ static void erase_bytes(void *data, size_t size) {
 
 static int load_hex_file(const char *path, unsigned char out[ANKAH_SECRET_SIZE]) {
     unsigned char *input = NULL;
-    size_t size = 0, i;
-    if (ankah_file_read(path, 65, 1, &input, &size, NULL) != 0 ||
-        (size != 64 && size != 65)) {
-        free(input);
-        return -1;
-    }
-    if (size == 65 && input[64] == '\n') size = 64;
-    if (size != 64) { erase_bytes(input, 65); free(input); return -1; }
+    size_t size = 0, length, i;
+    if (ankah_file_read(path, 66, 1, &input, &size, NULL) != 0) return -1;
+    /* One trailing line ending is allowed: LF, or CRLF as Windows tools write. */
+    length = size;
+    if (length == 66 && input[64] == '\r' && input[65] == '\n') length = 64;
+    else if (length == 65 && input[64] == '\n') length = 64;
+    if (length != 64) { erase_bytes(input, size); free(input); return -1; }
     for (i = 0; i < ANKAH_SECRET_SIZE; ++i) {
         int high = hex_value(input[i * 2]);
         int low = hex_value(input[i * 2 + 1]);
         if (high < 0 || low < 0) {
-            erase_bytes(input, 65);
+            erase_bytes(input, size);
             free(input);
             erase_bytes(out, ANKAH_SECRET_SIZE);
             return -1;
         }
         out[i] = (unsigned char)((high << 4) | low);
     }
-    erase_bytes(input, 65);
+    erase_bytes(input, size);
     free(input);
     return 0;
 }
@@ -2131,6 +2130,31 @@ static void finish_upstream_response(connection *c) {
                     on_client_shutdown) != 0) close_connection(c);
 }
 
+/* A local response can refuse a request before its body has arrived. Discard
+ * the rest for a short time, as for an upstream response above, so that the
+ * late body does not reset the connection and discard the response. */
+#define LOCAL_RESPONSE_LINGER_NS UINT64_C(5000000000)
+static void finish_local_response(connection *c) {
+    int result;
+    if (c->closed || c->response_finishing) return;
+    c->response_finishing = 1;
+    c->reply_deadline_ns = 0;
+    c->connect_deadline_ns = 0;
+    c->request_deadline_ns = uv_hrtime() + LOCAL_RESPONSE_LINGER_NS;
+    if (c->upstream_initialized) {
+        uv_read_stop((uv_stream_t *)&c->upstream);
+        if (!uv_is_closing((uv_handle_t *)&c->upstream))
+            uv_close((uv_handle_t *)&c->upstream, on_handle_closed);
+    }
+    refresh_timeout(c);
+    if (c->closed) return;
+    result = uv_read_start((uv_stream_t *)&c->client, allocate_read, on_client_read);
+    if (result < 0 && result != UV_EALREADY) { close_connection(c); return; }
+    c->client_shutdown.data = c;
+    if (uv_shutdown(&c->client_shutdown, (uv_stream_t *)&c->client,
+                    on_client_shutdown) != 0) close_connection(c);
+}
+
 static int request_body_complete(const connection *c);
 static void abuse_event(connection *c, ankah_abuse_event event, const char *path) {
     if (ankah_abuse_record(config.abuse_policy, c->peer_ip, event, path, uv_hrtime())) {
@@ -2140,6 +2164,10 @@ static void abuse_event(connection *c, ankah_abuse_event event, const char *path
 }
 static void on_timeout(uv_timer_t *timer) {
     connection *c = (connection *)timer->data;
+    if (c->response_finishing) {
+        close_connection(c);
+        return;
+    }
     if (c->host && !c->status_seen && !c->upstream_final_started) {
         int status = c->connect_deadline_ns ? 502 : 408;
         respond(c, status, status == 502 ? "Bad Gateway" : "Request Timeout",
@@ -2213,8 +2241,15 @@ static void on_write(uv_write_t *request, int status) {
         refresh_timeout(c);
         return;
     }
-    if (status < 0 || finish) {
+    if (status < 0) {
         close_connection(c);
+        return;
+    }
+    if (finish) {
+        if (to_client && c->headers_handled && !request_body_complete(c))
+            finish_local_response(c);
+        else
+            close_connection(c);
         return;
     }
     if ((c->asset_index >= 0 || c->segmented) && c->pending == 0 &&

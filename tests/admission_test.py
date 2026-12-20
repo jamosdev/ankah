@@ -418,7 +418,7 @@ def check_gateway(executable, root, app_port, tls):
                 try:
                     extra.sendall(b"x")
                     assert not extra.recv(1024), "TLS pending limit did not refuse"
-                except (BrokenPipeError, ConnectionResetError):
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                     pass
                 finally:
                     extra.close()
@@ -517,7 +517,7 @@ def check_connection_capacity(executable, root, app_port, tls=False):
                 extra.sendall(f"GET /public/extra HTTP/1.1\r\n"
                               f"Host: localhost:{gate_port}\r\n\r\n".encode())
                 assert not extra.recv(1024), "pending connection limit did not refuse"
-            except (BrokenPipeError, ConnectionResetError):
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 pass
             finally:
                 extra.close()

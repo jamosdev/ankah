@@ -141,7 +141,8 @@ def package(source, output, prefix, spa_fallback=None):
             for item_record in records:
                 lines.append(item_url + item_record)
         count += 1
-    (output / "manifest.tsv").write_text("".join(lines), encoding="ascii")
+    # The gateway reads LF records; text mode would write CRLF on Windows.
+    (output / "manifest.tsv").write_text("".join(lines), encoding="ascii", newline="\n")
     return count
 
 
