@@ -281,7 +281,8 @@ ctest --test-dir build --output-on-failure
 For changes to deployment templates, run the isolated
 [deployment acceptance checks](tests/deployment/README.md) as well.
 
-Windows x64 builds use MinGW and can be tested from Linux with Wine. The
+Windows x64 builds use MinGW and can be tested from Linux with Wine. A script
+for Windows itself builds a commit and runs every test natively. The
 Windows build uses pinned static copies of libuv, Mbed TLS, nghttp2, the QUIC
 libraries, and AWS-LC and
 produces a runtime package containing the executable and browser assets. See

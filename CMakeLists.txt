@@ -485,6 +485,10 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME upload COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/upload_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
+  add_test(NAME refusal_linger COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/refusal_linger_test.py
+    $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
+  set_tests_properties(refusal_linger PROPERTIES LABELS timing)
   add_test(NAME tus COMMAND ${ANKAH_PYTHON_TEST_COMMAND}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/tus_test.py
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
@@ -508,7 +512,7 @@ if(Python3_Interpreter_FOUND)
     $<TARGET_FILE:ankah> ${CMAKE_CURRENT_SOURCE_DIR})
   if(CMAKE_CROSSCOMPILING)
     set_tests_properties(admission cache static host_browser route_policy route_policy_deadlines continuation links platform tls_http2 dashboard mascot health
-      language_integration upload tus shutdown abuse_integration dots_integration configuration admission_diagnostics port_harness PROPERTIES
+      language_integration upload refusal_linger tus shutdown abuse_integration dots_integration configuration admission_diagnostics port_harness PROPERTIES
       ENVIRONMENT "ANKAH_TEST_RUNNER=${ANKAH_TEST_RUNNER};ANKAH_TEST_WINDOWS_PATHS=1")
   endif()
 endif()
