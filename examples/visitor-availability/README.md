@@ -125,11 +125,13 @@ versions, host hardware/load, protocol, and source-address counts. Each trial
 retains its resolved Compose configuration, container/image IDs and limits,
 gateway executable hash, worker browser version, logs, gateway metrics, and
 DOTS metrics/ACLs where present. Registry image digests and the package lock
-identify inputs; retain the built images as well when repeating a historic run,
-since distribution package repositories can change.
+identify inputs. `metadata.json` names each built image by its tag, and `commit`
+says which source it was built from; rebuild from that commit to repeat a run.
+Distribution package repositories can change in between.
 The runner gives built images run-specific tags, disables rebuilding/pulling
 during scenarios, and verifies each container's image ID against the original
 build. All repeats therefore use the same images even if other local tags change.
+It removes those run-specific tags at the end.
 `source.patch` preserves tracked changes from the recorded commit and new
 benchmark source files for development runs. Apply it to that commit before
 rebuilding; a clean published revision is preferable for reference results.
@@ -192,7 +194,8 @@ before comparing deployments. Never turn smoke numbers into a capacity claim.
 Until a complete reference artifact is published, the README makes no measured
 visitor-availability or resource advantage claim.
 
-Run harness unit checks independently of Docker:
+Run the harness unit checks. `test_docker_images.py` builds empty images on the
+local Docker daemon; the others need no Docker:
 
 ```sh
 python3 -m unittest discover -s examples/visitor-availability -p 'test_*.py'

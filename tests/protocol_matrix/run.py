@@ -158,10 +158,14 @@ def compose(args):
         if args.offline:
             require_offline_images(fingerprint)
         else:
+            # Imported here because the client image holds this directory only.
+            sys.path.append(str(HERE.parent))
+            from docker_images import replacing
             environment = os.environ.copy()
             environment[SOURCE_HASH_ENV] = fingerprint
-            command(compose_command(project, "build", "--pull", "native", "edge", "client"),
-                    cwd=ROOT, env=environment)
+            with replacing(*LOCAL_IMAGES):
+                command(compose_command(project, "build", "--pull", "native", "edge", "client"),
+                        cwd=ROOT, env=environment)
         run_flags = ["--pull", "never"]
         up_flags = ["--pull", "never", "--no-build"]
         command(compose_command(project, "run", "--rm", "--no-deps", *run_flags,

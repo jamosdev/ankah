@@ -16,6 +16,8 @@ import time
 from report import summarize
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / 'tests'))
+from docker_images import replacing  # noqa: E402
 
 
 def command(args, **kwargs):
@@ -70,9 +72,11 @@ def main():
     if not args.skip_build:
         build = ['docker', 'build', '-t', args.image, '-f', 'examples/challenge-timing/Dockerfile', '.']
         provenance['commands'].append(build)
-        with (args.output / 'image-build.log').open('w') as log:
+        with (args.output / 'image-build.log').open('w') as log, replacing(args.image):
             subprocess.run(build, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
-    provenance['image_id'] = command(['docker', 'image', 'inspect', args.image, '--format', '{{.Id}}'])
+    command(['docker', 'image', 'inspect', args.image])
+    # "commit" says what the image was built from, if this run built it.
+    provenance.update(image=args.image, image_built=not args.skip_build)
     expiry = ['ctest', '--test-dir', str(args.build.resolve()), '-R', '^pow$', '--output-on-failure', '--no-tests=error']
     provenance['commands'].append(expiry)
     checked = subprocess.run(expiry, capture_output=True, text=True)

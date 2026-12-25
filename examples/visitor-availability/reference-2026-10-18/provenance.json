@@ -78,34 +78,13 @@
   },
   "same_host": true,
   "images": {
-    "app": {
-      "id": "sha256:f5049935a6fa9f6b528861a4b82a2b37210caa9fff661b922d2918757e7895bd",
-      "tag": "ankah-availability-frozen:a533854f128ab286-app"
-    },
-    "visitors": {
-      "id": "sha256:e92e0d0d0db372dc22bedbb2ee3b9526b1ae173e10839b910ba215ad5573655f",
-      "tag": "ankah-availability-frozen:a533854f128ab286-visitors"
-    },
-    "attacker": {
-      "id": "sha256:e92e0d0d0db372dc22bedbb2ee3b9526b1ae173e10839b910ba215ad5573655f",
-      "tag": "ankah-availability-frozen:a533854f128ab286-attacker"
-    },
-    "certs": {
-      "id": "sha256:b1782564addd8af737259e9a23a4187a9d3aa6d9a75b51c7904c28113b932d5b",
-      "tag": "ankah-availability-frozen:a533854f128ab286-certs"
-    },
-    "ankah": {
-      "id": "sha256:7f184e3b7bbd9e897885a35ab20942f6207b9fe6d683f7911eff361d46883102",
-      "tag": "ankah-availability-frozen:a533854f128ab286-ankah"
-    },
-    "mysql": {
-      "id": "sha256:5f21f72682d2346ac69fdcb67459a063dd5c0df1b06412dd2c8f993a958ecdbe",
-      "tag": "ankah-availability-frozen:a533854f128ab286-mysql"
-    },
-    "edge": {
-      "id": "sha256:e9576657671e7e91ccf42ffaa31eabfa42396031bf42e9bdaec1c382bd96b9e0",
-      "tag": "ankah-availability-frozen:a533854f128ab286-edge"
-    }
+    "app": "ankah-availability-app:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "visitors": "ankah-availability-clients:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "attacker": "ankah-availability-clients:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "certs": "ankah-availability-certs:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "ankah": "ankah-availability-gateway:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "mysql": "ankah-availability-mysql:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e",
+    "edge": "ankah-availability-edge:local, built from the most recent preceding commit da7caeda0891d108ddd25ea67898415ffa155d8e"
   },
   "started_utc": "2026-10-17T22:12:56.184835+00:00",
   "finished_utc": "2026-10-18T05:52:12.305347+00:00",

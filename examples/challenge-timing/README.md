@@ -52,7 +52,7 @@ only check the workflow; use the reference profile to study a distribution.
 
 `provenance.json` records commit, dirty status, diff/tree identities (including
 untracked source), executable hash, CMake configuration, exact commands, image
-identity and hardware. Per-trial logs retain response statuses/headers, errors,
+tag and hardware. Per-trial logs retain response statuses/headers, errors,
 progress and a failure screenshot; `first-failure.json` retains the first failed
 trial even if later trials pass. `expiry.txt` retains deterministic boundary
 checks. An expired challenge or timed-out continuation remains a failed sample.

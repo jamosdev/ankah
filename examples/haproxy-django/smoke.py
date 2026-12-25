@@ -75,7 +75,7 @@ def main():
         ready()
         client("client_a", "health")
     finally:
-        run("down", "--volumes", "--remove-orphans")
+        run("down", "--volumes", "--remove-orphans", "--rmi", "local")
 
 
 if __name__ == "__main__":

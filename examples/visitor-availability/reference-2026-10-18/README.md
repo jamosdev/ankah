@@ -64,7 +64,7 @@ CPU-bound endpoint limit what can be inferred.
 
 [Provenance](provenance.json) records the exact command, source fingerprint,
 base commit and dirty-tree state, Release configuration, host information,
-Docker versions, frozen image identities, report hashes, and raw archive hash.
+Docker versions, image tags, report hashes, and raw archive hash.
 This was a development-tree run based on commit
 `da7caeda0891d108ddd25ea67898415ffa155d8e`, with the source changes preserved
 as `source.patch` in the raw archive. The base commit alone does not reproduce

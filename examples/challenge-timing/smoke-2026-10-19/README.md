@@ -11,7 +11,7 @@ observed CPU quota, browser version and worker trace. `expiry.txt` retains the
 fixed-time +299/+300/+301 and future-clock boundary check.
 
 `provenance.json` records the exact commands, commit, dirty source identities,
-Release configuration, frozen executable hash, image identity and hardware. The
+Release configuration, frozen executable hash, image tag and hardware. The
 browser container uses the recorded 1.0 or 0.25 CPU quota; the latter is a
 simulation. Native test validation ran concurrently on this host. No causal
 claim about hardware or host differences follows from this smoke run.

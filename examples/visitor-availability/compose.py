@@ -37,6 +37,9 @@ def topology(arm):
             "extra_hosts": ["ankah.test:172.30.0.11"],
             "networks": {"front": {"ipv4_address": "172.30.0." + ip}},
         }
+    # Both roles run the image that "visitors" builds. A second build of the same
+    # tag would take it over and leave the first image untagged.
+    del services["attacker"]["build"]
     if arm != "direct":
         services["certs"] = {"image": "ankah-availability-certs:local",
             "build": {"context": str(DEMO / "certs")}, "network_mode": "none",

@@ -166,6 +166,6 @@
   ],
   "simulation_quota": 0.25,
   "source_tree_sha256": "56f89b1018e720d1ad8742ed4b34ebe41190448f446b6bd89355a6eb12c623e5",
-  "image_id": "sha256:504ad8528468e1be9aa9636959364cc3fc48ca75336a020a4020b2867a7478e4",
+  "image": "ankah-challenge-timing:local, built from the most recent preceding commit d007b135dd30752aa6dbab5f38e76e3e59a40af7",
   "expiry_returncode": 0
 }

@@ -17,9 +17,11 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
+from docker_images import replacing, untag  # noqa: E402
 from process_support import unused_port  # noqa: E402
 PYTHON = "python:3.12-alpine3.20"
 GATEWAY = "ankah:deployment-test"
+NEXT_GATEWAY = GATEWAY + "-next"
 NATIVE = "ankah-deployment-native:test"
 BROWSER = "ankah-deployment-browser:test"
 NGINX = "nginx:1.31.3-alpine"
@@ -272,7 +274,7 @@ def scenario(kind):
         for index, version in enumerate(("current", "test-next", "test-first")):
             (directory / f"gateway-{index}.log").write_text(run("docker", "logs", gateway))
             if kind == "compose":
-                tag = GATEWAY + ("-next" if index == 1 else "")
+                tag = NEXT_GATEWAY if index == 1 else GATEWAY
                 run("docker", "tag", GATEWAY, tag)
                 (compose_dir / ".env").write_text(f"APP_IMAGE={PYTHON}\nANKAH_IMAGE={tag}\n")
                 run(*compose, "up", "-d", "--no-deps", "--no-build", "--force-recreate", "ankah")
@@ -314,6 +316,7 @@ def scenario(kind):
             run("docker", "rm", "-f", name, check=False)
         if kind == "compose":
             run(*compose, "down", "--remove-orphans", check=False)
+            untag(NEXT_GATEWAY)
         run("docker", "network", "rm", client_network, check=False)
         failure = hand_back(directory)
         if failure and failed:
@@ -340,13 +343,16 @@ if __name__ == "__main__":
     metadata = {"commit": run("git", "-C", ROOT, "rev-parse", "HEAD"),
                 "configuration": "Release", "systemd_lifecycle": "pending",
                 "ports": {"gateway": gateway_port, "application": application_port, "proxy": proxy_port}}
+    # An interrupted run leaves this tag on an old image and so keeps it alive.
+    untag(NEXT_GATEWAY)
     if not args.skip_build:
-        for dockerfile, tag in (("deploy/Dockerfile", GATEWAY),
-                                ("tests/deployment/Dockerfile.native", NATIVE)):
-            run("docker", "build", "-f", ROOT / dockerfile, "-t", tag, ROOT)
-        run("docker", "build", "-f", ROOT / "examples/visitor-availability/Dockerfile.clients",
-            "--build-context", f"ankah_scripts={ROOT / 'scripts'}",
-            "-t", BROWSER, ROOT / "examples/visitor-availability")
+        with replacing(GATEWAY, NATIVE, BROWSER):
+            for dockerfile, tag in (("deploy/Dockerfile", GATEWAY),
+                                    ("tests/deployment/Dockerfile.native", NATIVE)):
+                run("docker", "build", "-f", ROOT / dockerfile, "-t", tag, ROOT)
+            run("docker", "build", "-f", ROOT / "examples/visitor-availability/Dockerfile.clients",
+                "--build-context", f"ankah_scripts={ROOT / 'scripts'}",
+                "-t", BROWSER, ROOT / "examples/visitor-availability")
     gateway_images = ((GATEWAY,) if args.kind == "compose" else
                       (NATIVE,) if args.kind == "native" else (GATEWAY, NATIVE))
     for image in (*gateway_images, BROWSER, PYTHON, NGINX, HAPROXY):

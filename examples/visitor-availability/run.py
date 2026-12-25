@@ -11,6 +11,7 @@ from pathlib import Path
 import queue
 import resource
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -18,6 +19,9 @@ import time
 
 from compose import HERE, ROOT, topology
 from report import generate
+
+sys.path.append(str(ROOT / "tests"))
+from docker_images import replacing, untag  # noqa: E402
 
 
 def command(args, **kwargs):
@@ -286,19 +290,24 @@ def main():
     build_path = root / "build-compose.json"
     build_path.write_text(json.dumps(build_spec, indent=2) + "\n")
     print("Building benchmark images; log: " + str(root / "build.log"), flush=True)
-    with (root / "build.log").open("w") as build_log:
+    with (root / "build.log").open("w") as build_log, \
+            replacing(*{settings["image"] for settings in build_spec["services"].values()}):
         command(["docker", "compose", "-p", "ankah-availability-build", "-f", build_path, "build"],
                 stdout=build_log, stderr=subprocess.STDOUT)
+    # The record names each image by its tag; "commit" says what it was built
+    # from. Run-specific tags hold the images still until the run ends.
+    metadata["images"] = {service: settings["image"] for service, settings in build_spec["services"].items()}
+    (root / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     images = {}
     run_tag = secrets.token_hex(8)
-    for service, settings in build_spec["services"].items():
-        image_id = captured(["docker", "image", "inspect", settings["image"], "--format", "{{.Id}}"]).strip()
-        tag = "ankah-availability-frozen:" + run_tag + "-" + service
-        command(["docker", "tag", image_id, tag])
-        images[service] = {"id": image_id, "tag": tag}
-    metadata["images"] = images
-    (root / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    # Let a terminated run reach the cleanup below, as an interrupted one does.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     try:
+        for service, settings in build_spec["services"].items():
+            tag = "ankah-availability-frozen:" + run_tag + "-" + service
+            images[service] = {"tag": tag}
+            command(["docker", "tag", settings["image"], tag])
+            images[service]["id"] = captured(["docker", "image", "inspect", tag, "--format", "{{.Id}}"]).strip()
         for repeat in range(1, repeats + 1):
             # Rotate deployment order across repeats; never run arms together.
             arms = args.arms[(repeat - 1) % len(args.arms):] + args.arms[:(repeat - 1) % len(args.arms)]
@@ -312,6 +321,7 @@ def main():
                         trial(root, cfg, repeat, images)
                         generate(root)
     finally:
+        untag(*(image["tag"] for image in images.values()))
         results = generate(root)
     if not results["trials"] or any(not row["valid_load_comparison"] for row in results["trials"]):
         raise SystemExit("Incomplete/invalid comparisons retained. See summary.json and trial logs.")
