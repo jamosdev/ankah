@@ -5,25 +5,18 @@ import http.server
 import os
 import pathlib
 import signal
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-from process_support import gateway_command, start_gateway
+from process_support import gateway_command, start_gateway, unused_port
 
 # A Windows console interrupt reaches every process attached to the console,
 # so there the application runs outside the gateway as an externally managed
 # upstream, and the documented console interrupt drain is what is tested.
 WINDOWS = os.name == "nt"
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 def request(port, path, timeout=5):
@@ -130,7 +123,7 @@ def wait_for_gateway(process, port):
 
 
 def exercise_drain(executable, assets, root):
-    public, app = free_port(), free_port()
+    public, app = unused_port(), unused_port()
     paths = tuple(root / name for name in ("started", "release", "terminated"))
     secret = root / "secret"
     secret.write_text("a" * 64)
@@ -172,7 +165,7 @@ def exercise_drain(executable, assets, root):
 
 
 def exercise_forced_shutdown(executable, assets, root):
-    public, app = free_port(), free_port()
+    public, app = unused_port(), unused_port()
     paths = tuple(root / name for name in ("force-started", "force-release", "force-term"))
     secret = root / "force-secret"
     secret.write_text("b" * 64)

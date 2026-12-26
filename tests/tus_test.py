@@ -3,25 +3,18 @@
 import http.client
 import http.server
 import pathlib
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-from process_support import gateway_command
-
-
-def port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+from process_support import gateway_command, unused_port
 
 
 def main():
     executable, root = sys.argv[1:]
-    gate_port, app_port = port(), port()
+    gate_port, app_port = unused_port(), unused_port()
     expected = b"first chunk\x00\xffsecond chunk"
     uploaded = bytearray()
     seen = []

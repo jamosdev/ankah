@@ -13,7 +13,7 @@ import threading
 import time
 import zlib
 
-from process_support import start_gateway
+from process_support import start_gateway, unused_port
 
 
 TOKEN = "b" * 64
@@ -23,12 +23,6 @@ AUTH = {"Authorization": "Bearer " + TOKEN}
 def check(condition, message):
     if not condition:
         raise RuntimeError(message)
-
-
-def free_port():
-    with socket.socket() as client:
-        client.bind(("127.0.0.1", 0))
-        return client.getsockname()[1]
 
 
 def request(port, path, method="GET", body=None, headers=None):
@@ -75,7 +69,7 @@ def wait_file(path, process):
 
 @contextlib.contextmanager
 def gateway(executable, assets, directory, fixture=None):
-    public, dashboard = free_port(), free_port()
+    public, dashboard = unused_port(), unused_port()
     secret, token = directory / "secret", directory / "token"
     secret.write_text("a" * 64)
     token.write_text(TOKEN)

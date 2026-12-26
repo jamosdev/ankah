@@ -10,14 +10,13 @@ import shutil
 import random
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.parse
 
-from process_support import gateway_command, start_gateway
+from process_support import gateway_command, start_gateway, unused_port
 
 
 def request(port, path, method="GET", headers=None, timeout=3):
@@ -100,9 +99,7 @@ def main():
             result = subprocess.run(gateway_command(executable, invalid_base + extra),
                                     capture_output=True, timeout=3)
             require(result.returncode == 2, "invalid throttle accepted: " + reason)
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
+        port = unused_port()
         process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{port}",
              "--public-origin", f"http://localhost:{port}",
@@ -304,9 +301,7 @@ def main():
                 capture_output=True)
             require(result.returncode != 0, "invalid SPA fallback was accepted: " + value)
 
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            root_port = sock.getsockname()[1]
+        root_port = unused_port()
         root_process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{root_port}",
              "--public-origin", f"http://localhost:{root_port}",
@@ -338,9 +333,7 @@ def main():
             root_process.terminate()
             root_process.wait(timeout=3)
 
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            spa_port = sock.getsockname()[1]
+        spa_port = unused_port()
         spa_process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{spa_port}",
              "--public-origin", f"http://localhost:{spa_port}",
@@ -370,9 +363,7 @@ def main():
             spa_process.terminate()
             spa_process.wait(timeout=3)
 
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            allowed_spa_port = sock.getsockname()[1]
+        allowed_spa_port = unused_port()
         allowed_spa_process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{allowed_spa_port}",
              "--public-origin", f"http://localhost:{allowed_spa_port}",
@@ -455,9 +446,7 @@ def main():
             if fields[1] == "identity":
                 legacy_rows.append("\t".join([fields[0], *fields[2:]]) + "\n")
         (legacy / "manifest.tsv").write_text("".join(legacy_rows), newline="\n")
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            legacy_port = sock.getsockname()[1]
+        legacy_port = unused_port()
         legacy_process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{legacy_port}",
              "--public-origin", f"http://localhost:{legacy_port}",
@@ -498,9 +487,7 @@ def main():
         require(len(compressed_sizes) == 3 and
                 max(compressed_sizes) < 1024 * 1024 < sum(compressed_sizes),
                 "cache fixture does not force eviction")
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            cache_port = sock.getsockname()[1]
+        cache_port = unused_port()
         cache_process = subprocess.Popen(
             gateway_command(executable, ["--listen", f"127.0.0.1:{cache_port}",
              "--public-origin", f"http://localhost:{cache_port}",
@@ -539,12 +526,8 @@ def main():
             cache_process.terminate()
             cache_process.wait(timeout=3)
 
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            throttle_port = sock.getsockname()[1]
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            throttle_dashboard = sock.getsockname()[1]
+        throttle_port = unused_port()
+        throttle_dashboard = unused_port()
         throttle_token = root / "throttle-dashboard-token"
         throttle_token.write_text("b" * 64)
         # terminate() must be a console interrupt on Windows, not a forced exit.

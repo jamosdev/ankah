@@ -4,13 +4,12 @@ import hashlib
 import http.client
 import pathlib
 import re
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 
 
 def check(condition, message):
@@ -30,9 +29,7 @@ def request(port, path, method="GET", headers=None):
 def main():
     executable = sys.argv[1]
     root = pathlib.Path(sys.argv[2])
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
+    port = unused_port()
     with tempfile.TemporaryDirectory() as temp:
         secret = pathlib.Path(temp) / "secret"
         secret.write_text("a" * 64)

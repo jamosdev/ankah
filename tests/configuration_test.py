@@ -4,14 +4,13 @@ import http.client
 import http.server
 import os
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 
 
 CONFIGURATION_VARIABLES = {
@@ -33,12 +32,6 @@ CONFIGURATION_VARIABLES = {
 def check(condition, message):
     if not condition:
         raise RuntimeError(message)
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 def environment(**values):
@@ -93,8 +86,8 @@ def main():
         (config_dir / "secret").write_bytes(b"a" * 64 + b"\r\n")
         (config_dir / "dashboard-token").write_bytes(b"b" * 64 + b"\r\n")
 
-        upstream_port = free_port()
-        public_port = free_port()
+        upstream_port = unused_port()
+        public_port = unused_port()
 
         class App(http.server.BaseHTTPRequestHandler):
             def do_GET(self):

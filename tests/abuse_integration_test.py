@@ -8,13 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from process_support import gateway_command
-
-
-def port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+from process_support import gateway_command, unused_port
 
 
 def request(gate, path, source):
@@ -95,7 +89,7 @@ def main(binary, assets):
     with tempfile.TemporaryDirectory() as tmp:
         secret = Path(tmp) / "secret"
         secret.write_text("a" * 64)
-        gate, upstream = port(), port()
+        gate, upstream = unused_port(), unused_port()
         stop = threading.Event()
         worker = threading.Thread(target=serve, args=(upstream, stop), daemon=True)
         worker.start()
@@ -129,7 +123,7 @@ def main(binary, assets):
         finally:
             process.terminate()
             process.wait(timeout=5)
-        gate = port()
+        gate = unused_port()
         process = run_gateway(binary, assets, gate, upstream, secret, False)
         try:
             for i in range(80):

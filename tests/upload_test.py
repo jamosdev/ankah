@@ -12,13 +12,7 @@ import tempfile
 import threading
 import time
 
-from process_support import gateway_command
-
-
-def port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+from process_support import gateway_command, unused_port
 
 
 def solve(challenge):
@@ -63,8 +57,8 @@ def parse(reply):
 
 def main():
     executable, root = sys.argv[1:]
-    gate_port, app_port = port(), port()
-    sized_port, capped_port = port(), port()
+    gate_port, app_port = unused_port(), unused_port()
+    sized_port, capped_port = unused_port(), unused_port()
     origin = f"http://localhost:{gate_port}"
     seen = []
     early_started = threading.Event()
@@ -209,7 +203,7 @@ def main():
 
         for extra in [["--max-upload-mb", "abc"], ["--max-upload-mb", "8"],
                       ["--max-upload-mb", "1048577"]]:
-            result = subprocess.run(gateway_command(executable, arguments(port(), *extra)),
+            result = subprocess.run(gateway_command(executable, arguments(unused_port(), *extra)),
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                     timeout=30)
             assert result.returncode == 2, extra

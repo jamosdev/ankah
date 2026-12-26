@@ -2,7 +2,6 @@
 import http.client
 import http.server
 import json
-import socket
 import ssl
 import subprocess
 import sys
@@ -11,18 +10,12 @@ import threading
 import time
 from pathlib import Path
 
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 
 
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
-
-
-def port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 def openssl(*args):
@@ -100,7 +93,7 @@ class DotsServer:
         context.load_cert_chain(certs / "server.crt", certs / "server.key")
         context.load_verify_locations(certs / "ca.crt")
         context.verify_mode = ssl.CERT_REQUIRED
-        self.port = port()
+        self.port = unused_port()
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", self.port), Handler)
         self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -150,7 +143,7 @@ def wait_for(predicate, what, timeout=10):
 
 
 def start(binary, assets, tmp, dots_port, trusted, extra=()):
-    gate, dashboard, upstream = port(), port(), port()
+    gate, dashboard, upstream = unused_port(), unused_port(), unused_port()
     args = ["--listen", f"127.0.0.1:{gate}", "--upstream", f"127.0.0.1:{upstream}",
             "--public-origin", f"http://localhost:{gate}",
             "--secret-file", tmp / "secret", "--assets-dir", assets,
@@ -291,7 +284,7 @@ def main(binary, assets):
             server.close()
 
         # Fail open: with no DOTS server, ordinary handling continues.
-        process, gate, dashboard = start(binary, assets, tmp, port(), "127.0.0.1/32")
+        process, gate, dashboard = start(binary, assets, tmp, unused_port(), "127.0.0.1/32")
         try:
             for _ in range(30):
                 check(request(gate, "198.51.100.9") in (302, 428), "request while DOTS is down")

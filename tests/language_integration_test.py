@@ -3,20 +3,13 @@
 import http.client
 import http.server
 import pathlib
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-from process_support import gateway_command, start_gateway
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+from process_support import gateway_command, start_gateway, unused_port
 
 
 def request(port, path, language=None):
@@ -43,7 +36,7 @@ def wait_ready(port):
 
 def main():
     executable, root = sys.argv[1:]
-    gate_port, app_port = free_port(), free_port()
+    gate_port, app_port = unused_port(), unused_port()
 
     class App(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -109,7 +102,7 @@ def main():
             assert result.returncode == expected
 
         language_log.write_bytes(b"x" * (1024 * 1024))
-        gate_port = free_port()
+        gate_port = unused_port()
         base[1] = f"127.0.0.1:{gate_port}"
         base[5] = f"http://localhost:{gate_port}"
         capped = start_gateway(executable, [

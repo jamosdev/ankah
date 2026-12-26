@@ -3,14 +3,13 @@
 import http.client
 import http.server
 import pathlib
-import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 
-from process_support import gateway_command
+from process_support import gateway_command, unused_port
 
 
 TOKEN = "b" * 64
@@ -19,12 +18,6 @@ TOKEN = "b" * 64
 def check(condition, message):
     if not condition:
         raise RuntimeError(message)
-
-
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 def request(port, path, method="GET", headers=None, body=None):
@@ -60,7 +53,7 @@ def stop(process):
 
 def main():
     executable, builder, assets = sys.argv[1:]
-    app_port = free_port()
+    app_port = unused_port()
     calls = []
 
     class App(http.server.BaseHTTPRequestHandler):
@@ -107,12 +100,12 @@ def main():
             ["--ankah-healthz", "/separate-value"],
         ]
         for extra in invalid:
-            result = subprocess.run(gateway_command(executable, base(free_port()) + extra),
+            result = subprocess.run(gateway_command(executable, base(unused_port()) + extra),
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                     timeout=30)
             check(result.returncode == 2, "invalid health options were accepted: " + str(extra))
 
-        public = free_port()
+        public = unused_port()
         process = subprocess.Popen(gateway_command(executable, base(public) +
                                    ["--allow-prefix", "/"]),
                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -126,7 +119,7 @@ def main():
         finally:
             stop(process)
 
-        public = free_port()
+        public = unused_port()
         process = subprocess.Popen(gateway_command(executable, base(public) + [
             "--ankah-healthz", "--ankah-livez", "--ankah-readyz",
             "--trusted-proxy", "127.0.0.1/32"]),
@@ -153,7 +146,7 @@ def main():
         finally:
             stop(process)
 
-        public, dashboard = free_port(), free_port()
+        public, dashboard = unused_port(), unused_port()
         options = base(public) + [
             "--allow-prefix", "/app", "--static-bundle", str(bundle),
             "--ankah-healthz=/app/health", "--ankah-livez=/ankah/challenge/example",
